@@ -8,9 +8,13 @@
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="fw-bold">Técnicos</h2>
-        <a href="{{ route('tecnicos.create') }}" class="btn btn-sv-verde">
-            <i class="bi bi-plus-lg"></i> Nuevo técnico
-        </a>
+
+        {{--@can revisa el mismo Gate: si el usuario actual no pasa la prueba, Blade ni siquiera pone el boton--}}
+        @can('gestionar-tecnicos')
+            <a href="{{ route('tecnicos.create') }}" class="btn btn-sv-verde">
+                <i class="bi bi-plus-lg"></i> Nuevo técnico
+            </a>
+        @endcan
     </div>
 
     {{--filtro simple por especialidad. GET para que quede en la URL y se pueda recargar sin perder el filtro--}}
@@ -53,18 +57,19 @@
                             @endif
                         </td>
                         <td class="text-end">
-                            <a href="{{ route('tecnicos.edit', $tecnico) }}" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            {{--los formularios HTML no tienen método DELETE, @method('DELETE') le dice que trate POST como si fuera un DELETE--}}
-                            <form action="{{ route('tecnicos.destroy', $tecnico) }}" method="POST" class="d-inline"
-                                  onsubmit="return confirm('¿Eliminar a este técnico?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
+                            @can('gestionar-tecnicos')
+                                <a href="{{ route('tecnicos.edit', $tecnico) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form action="{{ route('tecnicos.destroy', $tecnico) }}" method="POST" class="d-inline"
+                                    onsubmit="return confirm('¿Eliminar a este técnico?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            @endcan
                         </td>
                     </tr>
                 @empty

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Tecnico;
 use App\Models\Usuario;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -28,11 +29,16 @@ class TecnicoController extends Controller
 
     public function create()
     {
+        //abort_if corta la ejecución con un error 403 si el Gate regresa false
+        abort_if(Gate::denies('gestionar-tecnicos'), 403);
+
         return view('tecnicos.create');
     }
 
     public function store(Request $request)
     {
+        abort_if(Gate::denies('gestionar-tecnicos'), 403);    
+
         //validación
         $datos = $request->validate([
             'nombre' => 'required|string|max:100',
@@ -67,11 +73,15 @@ class TecnicoController extends Controller
 
     public function edit(Tecnico $tecnico)
     {
+        abort_if(Gate::denies('gestionar-tecnicos'), 403);
+
         return view('tecnicos.edit', compact('tecnico'));
     }
 
     public function update(Request $request, Tecnico $tecnico)
     {
+        abort_if(Gate::denies('gestionar-tecnicos'), 403);
+
         $datos = $request->validate([
             'nombre' => 'required|string|max:100',
             'especialidad' => 'required|in:electricista,plomero,mecanico',
@@ -94,6 +104,8 @@ class TecnicoController extends Controller
 
     public function destroy(Tecnico $tecnico)
     {
+        abort_if(Gate::denies('gestionar-tecnicos'), 403);
+
         //cascadeOnDelete en la migración borra el usuario ligado al borrar el técnico
         $tecnico->usuario->delete();
 
