@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+//guest--> solo para quien NO ha iniciado sesión; si ya entraste te redirige.
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'mostrarLogin'])->name('login');
+
+    //throttle:5,1--> máximo 5 intentos de login por minuto, frena ataques de Fuerza Bruta
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.attempt');
+});
+
+//auth--> exige sesión iniciada; si no hay redirige solo a /login.
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/dashboard', function () {
+        return view('dashboard');
+    });
+});
