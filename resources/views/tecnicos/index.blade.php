@@ -83,7 +83,7 @@
 
     {{--links() trae los botones de paginación de Bootstrap armados--}}
     <div class="mt-3">
-        {{ $tecnicos->appends(request()->query())->links() }}
+        {{ $tecnicos->appends(request()->query())->links('pagination::bootstrap-5') }}
     </div>
 
 @endsection
