@@ -49,11 +49,15 @@
         <h4 class="fw-bold mb-1">ServEasy</h4>
         <p class="small mb-4" style="opacity: .8;">Gestión de servicios</p>
 
-        <x-nav-item icono="house" texto="Inicio" url="/dashboard" />
+        @if (auth()->user()->rol === 'admin')
+            <x-nav-item icono="house" texto="Inicio" url="/dashboard" />
+        @endif
         <x-nav-item icono="calendar3" texto="Calendario" url="/calendario" />
-        <x-nav-item icono="box-seam" texto="Inventario" url="/inventario" />
-        <x-nav-item icono="people" texto="Técnicos" url="/tecnicos" />
-        <x-nav-item icono="bar-chart" texto="Reportes" url="/reportes" />
+        @if (auth()->user()->rol === 'admin')
+            <x-nav-item icono="box-seam" texto="Inventario" url="/inventario" />
+            <x-nav-item icono="people" texto="Técnicos" url="/tecnicos" />
+            <x-nav-item icono="bar-chart" texto="Reportes" url="/reportes" />
+        @endif
 
         <form action="{{ route('logout') }}" method="POST" class="mt-5">
             @csrf

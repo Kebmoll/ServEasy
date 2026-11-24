@@ -33,7 +33,8 @@ class AuthController extends Controller
         //regenerar la sesión
         $request->session()->regenerate();
 
-        return redirect('/dashboard');
+        //admin va al dashboard, técnico directo al calendario
+        return Auth::user()->rol === 'admin' ? redirect('/dashboard') : redirect('/calendario');
     }
 
     public function logout(Request $request)
