@@ -38,6 +38,7 @@
                     <th>Teléfono</th>
                     <th>Correo</th>
                     <th>Agenda</th>
+                    <th>Estado</th>
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>
@@ -56,17 +57,25 @@
                                 <span class="badge bg-secondary">No</span>
                             @endif
                         </td>
+                        <td>
+                            @if ($tecnico->usuario->activo)
+                                <span class="badge bg-success">Activo</span>
+                            @else
+                                <span class="badge bg-secondary">Inactivo</span>
+                            @endif
+                        </td>
                         <td class="text-end">
                             @can('gestionar-tecnicos')
                                 <a href="{{ route('tecnicos.edit', $tecnico) }}" class="btn btn-sm btn-outline-primary">
                                     <i class="bi bi-pencil"></i>
                                 </a>
+                                {{--el mismo botón alterna: desactiva si está activo, reactiva si no--}}
                                 <form action="{{ route('tecnicos.destroy', $tecnico) }}" method="POST" class="d-inline"
-                                    onsubmit="return confirm('¿Eliminar a este técnico?');">
+                                    onsubmit="return confirm('¿Cambiar el estado de este técnico?');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        <i class="bi bi-trash"></i>
+                                    <button type="submit" class="btn btn-sm {{ $tecnico->usuario->activo ? 'btn-outline-danger' : 'btn-outline-success' }}">
+                                        <i class="bi {{ $tecnico->usuario->activo ? 'bi-person-x' : 'bi-person-check' }}"></i>
                                     </button>
                                 </form>
                             @endcan
@@ -74,7 +83,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">No hay técnicos registrados todavía.</td>
+                        <td colspan="7" class="text-center text-muted py-4">No hay técnicos registrados todavía.</td>
                     </tr>
                 @endforelse
             </tbody>

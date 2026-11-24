@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         //$this->call() ejecuta seeders desde aquí
         $this->call([
+            AdminSeeder::class,
             TecnicoSeeder::class,
         ]);
     }

@@ -106,9 +106,11 @@ class TecnicoController extends Controller
     {
         abort_if(Gate::denies('gestionar-tecnicos'), 403);
 
-        //cascadeOnDelete en la migración borra el usuario ligado al borrar el técnico
-        $tecnico->usuario->delete();
+        //no borra, alterna activo para conservar el historial de citas/órdenes
+        $tecnico->usuario->update(['activo' => !$tecnico->usuario->activo]);
 
-        return redirect()->route('tecnicos.index')->with('exito', 'Técnico eliminado.');
+        $mensaje = $tecnico->usuario->activo ? 'Técnico reactivado.' : 'Técnico desactivado.';
+
+        return redirect()->route('tecnicos.index')->with('exito', $mensaje);
     }
 }
