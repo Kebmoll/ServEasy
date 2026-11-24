@@ -20,9 +20,28 @@ class TecnicoController extends Controller
             $query->where('especialidad', $request->especialidad);
         }
 
-        //orderBy + paginate porque paginate() ya trae su orden si no se especifica
-        //asi siempre se ordene por nombre del técnico (vía el usuario)
-        $tecnicos = $query->orderBy('created_at', 'desc')->paginate(10);
+        
+        //búsqueda por nombre: whereHas filtra por una columna de la tabla usuarios
+        if ($request->filled('buscar')) {
+            $query->whereHas('usuario', fn ($q) => $q->where('nombre', 'like', '%' . $request->buscar . '%'));
+        }
+
+        //lista blanca: solo se ordena por estas columnas
+        $orden = in_array($request->orden, ['nombre', 'especialidad']) ? $request->orden : 'created_at';
+        $dir = $request->dir === 'asc' ? 'asc' : 'desc';
+
+        if ($orden === 'nombre') {
+            //nombre dentro de usuarios, se hace join
+            $query->join('usuarios', 'usuarios.id', '=', 'tecnicos.usuario_id')
+                ->select('tecnicos.*')
+                ->orderBy('usuarios.nombre', $dir);
+        } else {
+            //orderBy + paginate porque paginate() ya trae su orden si no se especifica
+            //asi siempre se ordene por nombre del técnico (vía el usuario)
+            $query->orderBy($orden, $dir);
+        }
+
+        $tecnicos = $query->paginate(10);
 
         return view('tecnicos.index', compact('tecnicos'));
     }
@@ -88,9 +107,15 @@ class TecnicoController extends Controller
             'telefono' => 'nullable|string|max:20',
             'correo' => 'nullable|email|max:100',
             'puede_agendar' => 'nullable|boolean',
+            'password' => 'nullable|string|min:6',
         ]);
 
         $tecnico->usuario->update(['nombre' => $datos['nombre']]);
+
+        //solo se cambia si el admin escribió algo
+        if ($request->filled('password')) {
+            $tecnico->usuario->update(['password' => $datos['password']]);
+        }
 
         $tecnico->update([
             'especialidad' => $datos['especialidad'],

@@ -37,6 +37,13 @@
                     <input type="email" name="correo" value="{{ old('correo', $tecnico->correo) }}" class="form-control">
                 </div>
 
+                <div class="mb-3">
+                    <label class="form-label">Nueva contraseña <small class="text-muted">(dejar vacío para no cambiarla)</small></label>
+                    <input type="password" name="password" autocomplete="new-password"
+                        class="form-control @error('password') is-invalid @enderror">
+                    @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+
                 <div class="form-check mb-4">
                     <input type="checkbox" name="puede_agendar" value="1" class="form-check-input" id="agendar"
                            @checked(old('puede_agendar', $tecnico->puede_agendar))>

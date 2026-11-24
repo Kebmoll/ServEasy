@@ -20,6 +20,9 @@
     {{--filtro simple por especialidad. GET para que quede en la URL y se pueda recargar sin perder el filtro--}}
     <form method="GET" class="row g-2 mb-3">
         <div class="col-auto">
+            <input type="text" name="buscar" value="{{ request('buscar') }}" class="form-control" placeholder="Buscar técnico">
+        </div>
+        <div class="col-auto">
             <select name="especialidad" class="form-select" onchange="this.form.submit()">
                 <option value="">Todas las especialidades</option>
                 <option value="electricista" @selected(request('especialidad') == 'electricista')>Electricista</option>
@@ -33,8 +36,8 @@
         <table class="table table-hover mb-0 align-middle">
             <thead class="table-light">
                 <tr>
-                    <th>Nombre</th>
-                    <th>Especialidad</th>
+                    <th><a href="{{ request()->fullUrlWithQuery(['orden' => 'nombre', 'dir' => request('dir') === 'asc' ? 'desc' : 'asc']) }}" class="text-decoration-none text-dark">Nombre <i class="bi bi-arrow-down-up"></i></a></th>
+                    <th><a href="{{ request()->fullUrlWithQuery(['orden' => 'especialidad', 'dir' => request('dir') === 'asc' ? 'desc' : 'asc']) }}" class="text-decoration-none text-dark">Especialidad <i class="bi bi-arrow-down-up"></i></a></th>
                     <th>Teléfono</th>
                     <th>Correo</th>
                     <th>Agenda</th>
