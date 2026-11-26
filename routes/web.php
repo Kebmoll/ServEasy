@@ -35,4 +35,6 @@ Route::middleware('auth')->group(function () {
     Route::resource('clientes', ClienteController::class)->except('show');
 
     Route::get('/calendario', [CitaController::class, 'index'])->name('calendario');
+
+    Route::resource('citas', CitaController::class)->only(['store', 'update']);
 });
