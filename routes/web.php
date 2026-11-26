@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\CitaController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -32,4 +33,6 @@ Route::middleware('auth')->group(function () {
 
     //except('show'): no hay vista de detalle de cliente
     Route::resource('clientes', ClienteController::class)->except('show');
+
+    Route::get('/calendario', [CitaController::class, 'index'])->name('calendario');
 });
