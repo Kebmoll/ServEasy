@@ -6,7 +6,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrdenServicio extends Model
 {
+    //una sola fuente de estados: clave de la BD => texto que se muestra
+    public const ESTADOS = [
+        'cotizacion' => 'Cotización',
+        'confirmada' => 'Confirmada',
+        'en_proceso' => 'En proceso',
+        'completada' => 'Completada',
+        'cancelada' => 'Cancelada',
+    ];
+
     protected $table = 'ordenes_servicio';
+
+    protected $casts = [
+        'fecha' => 'date',
+    ];
 
     protected $fillable = [
         'cita_id', 

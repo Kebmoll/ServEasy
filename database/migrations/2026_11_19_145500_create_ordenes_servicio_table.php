@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('vehiculo_placas')->nullable();
             $table->decimal('mano_obra', 10, 2)->default(0);
             $table->decimal('total', 10, 2)->default(0);
-            $table->enum('estado_orden', ['abierta', 'cerrada'])->default('abierta');
+            $table->enum('estado_orden', ['cotizacion', 'confirmada', 'en_proceso', 'completada', 'cancelada'])->default('cotizacion');
             $table->date('fecha');
             $table->timestamps();
         });

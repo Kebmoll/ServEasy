@@ -53,6 +53,8 @@
             <x-nav-item icono="house" texto="Inicio" url="/dashboard" />
         @endif
         <x-nav-item icono="calendar3" texto="Calendario" url="/calendario" />
+        <x-nav-item icono="clipboard-check" texto="Órdenes" url="/ordenes" />
+        <x-nav-item icono="person-lines-fill" texto="Clientes" url="/clientes" />
         @if (auth()->user()->rol === 'admin')
             <x-nav-item icono="box-seam" texto="Inventario" url="/inventario" />
             <x-nav-item icono="people" texto="Técnicos" url="/tecnicos" />

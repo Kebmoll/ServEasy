@@ -19,9 +19,11 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div class="d-flex gap-3 align-items-center">
             <h2 class="fw-bold mb-0">Calendario</h2>
-            <button class="btn btn-sv-verde btn-sm" onclick="nuevaCita()">
-                <i class="bi bi-plus-lg"></i> Nueva cita
-            </button>
+            @can('create', \App\Models\Cita::class)
+                <button class="btn btn-sv-verde btn-sm" onclick="nuevaCita()">
+                    <i class="bi bi-plus-lg"></i> Nueva cita
+                </button>
+            @endcan
         </div>
 
         <div class="d-flex gap-2 align-items-center">
@@ -36,17 +38,19 @@
         </div>
     </div>
 
-    <form method="GET" class="mb-3">
-        <input type="hidden" name="semana" value="{{ $lunes->toDateString() }}">
-        <select name="tecnico" class="form-select w-auto" onchange="this.form.submit()">
-            <option value="">Todos los técnicos</option>
-            @foreach ($tecnicos as $tecnico)
-                <option value="{{ $tecnico->id }}" @selected(request('tecnico') == $tecnico->id)>
-                    {{ $tecnico->usuario->nombre }}
-                </option>
-            @endforeach
-        </select>
-    </form>
+    @if (auth()->user()->rol === 'admin')
+        <form method="GET" class="mb-3">
+            <input type="hidden" name="semana" value="{{ $lunes->toDateString() }}">
+            <select name="tecnico" class="form-select w-auto" onchange="this.form.submit()">
+                <option value="">Todos los técnicos</option>
+                @foreach ($tecnicos as $tecnico)
+                    <option value="{{ $tecnico->id }}" @selected(request('tecnico') == $tecnico->id)>
+                        {{ $tecnico->usuario->nombre }}
+                    </option>
+                @endforeach
+            </select>
+        </form>
+    @endif
 
     <div class="row row-cols-1 row-cols-md-4 row-cols-xl-7 g-2">
         @foreach ($dias as $i => $nombreDia)
@@ -64,7 +68,7 @@
                     </div>
                     <div class="card-body p-2">
                         @forelse ($citasDia as $cita)
-                            <div class="border rounded p-2 mb-2 small" role="button" onclick="editarCita(this)"
+                            <div class="border rounded p-2 mb-2 small" @can('update', $cita) role="button" onclick="editarCita(this)" @endcan
                                 data-cita="{{ json_encode([
                                     'id' => $cita->id, 'cliente_id' => $cita->cliente_id, 'tecnico_id' => $cita->tecnico_id,
                                     'tipo_servicio' => $cita->tipo_servicio, 'direccion' => $cita->direccion, 'estado' => $cita->estado,
@@ -83,10 +87,12 @@
         @endforeach
     </div>
 
+    {{--formulario aparte porque no se pueden anidar formularios; el botón de arriba lo envía con form="formOrden"--}}
+    <form id="formOrden" method="POST">@csrf</form>
     {{--Modal único: sirve para crear (POST) y editar (PUT); el script cambia action y método--}}
     <div class="modal fade" id="modalCita" tabindex="-1">
         <div class="modal-dialog">
-            <form id="formCita" method="POST" action="{{ route('citas.store') }}" class="modal-content">
+            <form id="formCita" onsubmit="revisarEmpalme(event)" method="POST" action="{{ route('citas.store') }}" class="modal-content">
                 @csrf
                 <input type="hidden" name="_method" id="metodo" value="POST">
 
@@ -153,6 +159,10 @@
                 </div>
 
                 <div class="modal-footer">
+                    {{--abre la orden de esta cita (o la crea); solo se muestra al editar--}}
+                    <button type="submit" form="formOrden" id="btnOrden" class="btn btn-outline-secondary me-auto d-none">
+                        <i class="bi bi-clipboard-check"></i> Orden de servicio
+                    </button>
                     <button type="submit" class="btn btn-sv-verde">Guardar</button>
                 </div>
             </form>
@@ -161,6 +171,28 @@
 
     <script>
         const modal = () => bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCita'));
+
+        //detiene el envío, pregunta al servidor por empalmes y solo entonces guarda
+        async function revisarEmpalme(e) {
+            e.preventDefault();
+            const f = e.target;
+
+            //si falta algún dato se envía igual: el servidor muestra el error de validación
+            if (!f.inicio.value || !f.fin.value) return f.submit();
+
+            const params = new URLSearchParams({
+                tecnico_id: f.tecnico_id.value,
+                inicio: f.inicio.value,
+                fin: f.fin.value,
+                //al editar se manda el id de la cita para no compararla consigo misma
+                ignorar: document.getElementById('metodo').value === 'PUT' ? f.action.split('/').pop() : '',
+            });
+
+            const r = await (await fetch("{{ route('citas.empalme') }}?" + params)).json();
+
+            //f.submit() no vuelve a disparar onsubmit, así que no hay bucle
+            if (!r.empalme || confirm(r.mensaje + '\n\n¿Agendar de todas formas?')) f.submit();
+        }
 
         //muestra el bloque del cliente según el radio elegido
         function alternarCliente() {
@@ -185,6 +217,7 @@
             document.getElementById('tituloModal').textContent = 'Nueva cita';
             document.getElementById('estado').classList.add('d-none');
             document.getElementById('etiquetaEstado').classList.add('d-none');
+            document.getElementById('btnOrden').classList.add('d-none');
             alternarCliente();
             modal().show();
         }
@@ -201,6 +234,8 @@
                 document.getElementById(campo).value = c[campo];
             }
             document.getElementById('estado').classList.remove('d-none');
+            document.getElementById('btnOrden').classList.remove('d-none');
+            document.getElementById('formOrden').action = "{{ url('citas') }}/" + c.id + "/orden";
             document.getElementById('etiquetaEstado').classList.remove('d-none');
             alternarCliente();
             modal().show();

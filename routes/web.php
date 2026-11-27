@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CitaController;
+use App\Http\Controllers\OrdenController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -26,7 +27,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', function () {
         return view('dashboard');
-    });
+    })->middleware('rol:admin');
 
     //resource genera las 7 index, create, store, edit, update, destroy, show.
     Route::resource('tecnicos', TecnicoController::class);
@@ -37,4 +38,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/calendario', [CitaController::class, 'index'])->name('calendario');
 
     Route::resource('citas', CitaController::class)->only(['store', 'update']);
+
+    //una orden nace desde una cita (relación 1 a 1), por eso su store lleva el id de la cita
+    Route::post('/citas/{cita}/orden', [OrdenController::class, 'store'])->name('ordenes.store');
+    //parameters(): por defecto Laravel llamaría 'ordene' al singular de 'ordenes'
+    Route::resource('ordenes', OrdenController::class)->parameters(['ordenes' => 'orden'])->only(['index', 'show', 'update']);
+    Route::post('/ordenes/{orden}/fotos', [OrdenController::class, 'subirFoto'])->name('ordenes.fotos.store');
+    Route::delete('/fotos/{foto}', [OrdenController::class, 'borrarFoto'])->name('ordenes.fotos.destroy');
+
+    Route::get('/citas/empalme', [CitaController::class, 'empalme'])->name('citas.empalme');
 });
