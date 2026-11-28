@@ -122,6 +122,68 @@
         </div>
     </div>
 
+    {{--cobros: solo el admin los ve y los registra--}}
+    @if (auth()->user()->rol === 'admin')
+        <div class="card shadow-sm border-0 mb-4" style="max-width: 700px;">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Cobros</h5>
+
+                <div class="d-flex gap-4 mb-3">
+                    <div><div class="text-muted small">Total</div><div class="fw-bold">${{ number_format($orden->total, 2) }}</div></div>
+                    <div><div class="text-muted small">Pagado</div><div class="fw-bold">${{ number_format($orden->total - $orden->saldo, 2) }}</div></div>
+                    <div>
+                        <div class="text-muted small">Saldo pendiente</div>
+                        <div class="fw-bold {{ $orden->saldo > 0 ? 'text-danger' : 'text-success' }}">${{ number_format($orden->saldo, 2) }}</div>
+                    </div>
+                </div>
+
+                @if ($orden->estado_orden !== 'cancelada' && $orden->saldo > 0)
+                    <form action="{{ route('pagos.store', $orden) }}" method="POST" class="row g-2 mb-3">
+                        @csrf
+                        <div class="col-md-3">
+                            <input type="number" step="0.01" min="0.01" name="monto" class="form-control" placeholder="Monto" required>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="metodo" class="form-select">
+                                @foreach (\App\Models\Pago::METODOS as $clave => $texto)
+                                    <option value="{{ $clave }}">{{ $texto }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" name="fecha" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-sv-verde w-100">Registrar pago</button>
+                        </div>
+                    </form>
+                @endif
+
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th></th></tr></thead>
+                    <tbody>
+                        @forelse ($orden->pagos as $p)
+                            <tr>
+                                <td>{{ $p->fecha->format('d/m/Y') }}</td>
+                                <td>{{ \App\Models\Pago::METODOS[$p->metodo] }}</td>
+                                <td>${{ number_format($p->monto, 2) }}</td>
+                                <td class="text-end">
+                                    <form action="{{ route('pagos.destroy', $p) }}" method="POST" onsubmit="return confirm('¿Eliminar este pago?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="text-muted small">Sin pagos registrados.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     {{--las fotos van en otra tarjeta porque no se pueden anidar formularios--}}
     <div class="card shadow-sm border-0" style="max-width: 700px;">
         <div class="card-body">

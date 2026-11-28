@@ -48,6 +48,26 @@ class OrdenServicio extends Model
         $this->update(['total' => $this->mano_obra + $materiales]);
     }
 
+    //suma de saldos de órdenes completadas; el dashboard y los reportes deben usar este mismo método para coincidir
+    public static function totalPorCobrar(): float
+    {
+        //withSum agrega pagos_sum_monto a cada orden con una sola consulta (null si no tiene pagos)
+        $ordenes = static::where('estado_orden', 'completada')->withSum('pagos', 'monto')->get();
+
+        return round($ordenes->sum(fn ($o) => $o->total - $o->pagos_sum_monto), 2);
+    }
+
+    public function pagos()
+    {
+        return $this->hasMany(Pago::class, 'orden_id');
+    }
+
+    //saldo pendiente = total - pagos; se calcula al pedirlo ($orden->saldo), nunca se guarda
+    public function getSaldoAttribute()
+    {
+        return round($this->total - $this->pagos()->sum('monto'), 2);
+    }
+
     public function materialesUsados()
     {
         return $this->hasMany(MaterialUsado::class, 'orden_id');

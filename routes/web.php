@@ -7,6 +7,8 @@ use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CitaController;
 use App\Http\Controllers\OrdenController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\PagoController;
+use App\Http\Controllers\DashboardController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -26,9 +28,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->middleware('rol:admin');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('rol:admin');
 
     //resource genera las 7 index, create, store, edit, update, destroy, show.
     Route::resource('tecnicos', TecnicoController::class);
@@ -52,6 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/fotos/{foto}', [OrdenController::class, 'borrarFoto'])->name('ordenes.fotos.destroy');
     Route::post('/ordenes/{orden}/materiales', [OrdenController::class, 'agregarMaterial'])->name('ordenes.materiales.store');
     Route::delete('/materiales-usados/{usado}', [OrdenController::class, 'quitarMaterial'])->name('ordenes.materiales.destroy');
+    //cobros: solo admin
+    Route::post('/ordenes/{orden}/pagos', [PagoController::class, 'store'])->name('pagos.store')->middleware('rol:admin');
+    Route::delete('/pagos/{pago}', [PagoController::class, 'destroy'])->name('pagos.destroy')->middleware('rol:admin');
 
     Route::get('/citas/empalme', [CitaController::class, 'empalme'])->name('citas.empalme');
 });

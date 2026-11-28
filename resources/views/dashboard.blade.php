@@ -7,14 +7,18 @@
     <p class="text-muted">{{ now()->translatedFormat('l d \d\e F \d\e Y') }}</p>
 
     <div class="row g-3 mt-2">
-        <div class="col-md-4">
-            <x-stat-card titulo="Citas de hoy" valor="5" color="azul" />
+        <div class="col-md-3">
+            <x-stat-card titulo="Citas de hoy" :valor="$citasHoyTotal" color="azul"
+                :detalle="$citasHoyCompletadas . ' completadas, ' . ($citasHoyTotal - $citasHoyCompletadas) . ' pendientes'" />
         </div>
-        <div class="col-md-4">
-            <x-stat-card titulo="Ingresos del mes" valor="$1,500" color="verde" />
+        <div class="col-md-3">
+            <x-stat-card titulo="Ingresos del mes" :valor="'$' . number_format($ingresosMes, 2)" color="verde" />
         </div>
-        <div class="col-md-4">
-            <x-stat-card titulo="Por cobrar" valor="$1,700" color="rojo" />
+        <div class="col-md-3">
+            <x-stat-card titulo="Por cobrar" :valor="'$' . number_format($porCobrar, 2)" color="rojo" detalle="Órdenes completadas con saldo" />
+        </div>
+        <div class="col-md-3">
+            <x-stat-card titulo="Órdenes pendientes" :valor="$ordenesPendientes" color="azul" detalle="Cotización, confirmada o en proceso" />
         </div>
     </div>
 

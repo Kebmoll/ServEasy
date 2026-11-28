@@ -1,5 +1,5 @@
 {{--tarjetas de resumen del dashboard (citas de hoy, ingresos, cobrar), reutilizables con cambiar las props.--}}
-@props(['titulo', 'valor', 'color' => 'azul'])
+@props(['titulo', 'valor', 'color' => 'azul', 'detalle' => null])
 
 <div class="card shadow-sm border-0">
     <div class="card-body">
@@ -8,5 +8,8 @@
         <h2 class="fw-bold text-{{ $color === 'verde' ? 'success' : ($color === 'rojo' ? 'danger' : 'primary') }}">
             {{ $valor }}
         </h2>
+        @if ($detalle)
+            <small class="text-muted">{{ $detalle }}</small>
+        @endif
     </div>
 </div>
