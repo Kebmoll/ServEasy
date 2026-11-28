@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cita;
+use App\Models\Material;
+use App\Models\MaterialUsado;
+use Illuminate\Support\Facades\DB;
 use App\Models\OrdenFoto;
 use App\Models\OrdenServicio;
 use Illuminate\Http\Request;
@@ -45,9 +48,12 @@ class OrdenController extends Controller
         Gate::authorize('update', $orden->cita);
 
         //fotos se carga de una vez para la galería
-        $orden->load('cita.cliente', 'cita.tecnico.usuario', 'fotos');
+        $orden->load('cita.cliente', 'cita.tecnico.usuario', 'fotos', 'materialesUsados.material');
 
-        return view('ordenes.show', compact('orden'));
+        //lista para el select de "agregar material"
+        $materiales = Material::orderBy('nombre')->get();
+
+        return view('ordenes.show', compact('orden', 'materiales'));
     }
 
     public function update(Request $request, OrdenServicio $orden)
@@ -74,11 +80,91 @@ class OrdenController extends Controller
         $datos = $request->validate($reglas);
 
         //por ahora el total es solo la mano de obra; cuando existan los materiales usados se les suma aquí
-        $datos['total'] = $datos['mano_obra'];
+        //una orden cancelada ya devolvió su stock; reactivarla lo descontaría dos veces, por eso se bloquea
+        if ($orden->estado_orden === 'cancelada' && $datos['estado_orden'] !== 'cancelada') {
+            return back()->withErrors(['estado_orden' => 'Una orden cancelada no se puede reactivar.']);
+        }
 
-        $orden->update($datos);
+        //true solo en el momento en que pasa a cancelada (no si ya lo estaba)
+        $cancelando = $datos['estado_orden'] === 'cancelada' && $orden->estado_orden !== 'cancelada';
+
+        //transacción: o se guarda todo (orden, stock y total) o no se guarda nada
+        DB::transaction(function () use ($orden, $datos, $cancelando) {
+            $orden->update($datos);
+
+            //al cancelar se devuelve el stock de los materiales (las herramientas nunca descontaron)
+            if ($cancelando) {
+                foreach ($orden->materialesUsados()->with('material')->get() as $usado) {
+                    if ($usado->material->tipo === 'material') {
+                        $usado->material->increment('stock', $usado->cantidad);
+                    }
+                }
+            }
+
+            $orden->recalcularTotal();
+        });
 
         return redirect()->route('ordenes.show', $orden)->with('exito', 'Orden actualizada correctamente.');
+    }
+
+    public function agregarMaterial(Request $request, OrdenServicio $orden)
+    {
+        Gate::authorize('update', $orden->cita);
+        abort_if($orden->estado_orden === 'cancelada', 403);
+
+        $datos = $request->validate([
+            'material_id' => 'required|exists:materiales,id',
+            'cantidad' => 'required|numeric|min:0.01',
+        ]);
+
+        $error = null;
+
+        DB::transaction(function () use ($datos, $orden, &$error) {
+            //lockForUpdate bloquea la fila: si dos técnicos piden lo mismo a la vez, no se descuenta de más
+            $material = Material::lockForUpdate()->find($datos['material_id']);
+
+            if ($material->tipo === 'material') {
+                if ($material->stock < $datos['cantidad']) {
+                    $error = "Stock insuficiente de {$material->nombre}: quedan {$material->stock} {$material->unidad}.";
+                    return;
+                }
+                $material->decrement('stock', $datos['cantidad']);
+            }
+
+            $orden->materialesUsados()->create([
+                'material_id' => $material->id,
+                'cantidad' => $datos['cantidad'],
+                //se congela el precio de hoy para que cambios futuros no alteren esta orden
+                'costo_unitario_al_momento' => $material->costo_unitario,
+            ]);
+
+            $orden->recalcularTotal();
+        });
+
+        if ($error) {
+            return back()->withErrors(['cantidad' => $error]);
+        }
+
+        return redirect()->route('ordenes.show', $orden)->with('exito', 'Material agregado.');
+    }
+
+    public function quitarMaterial(MaterialUsado $usado)
+    {
+        $orden = $usado->orden;
+        Gate::authorize('update', $orden->cita);
+        abort_if($orden->estado_orden === 'cancelada', 403);
+
+        DB::transaction(function () use ($usado, $orden) {
+            //se devuelve el stock solo si era material (las herramientas no descontaron)
+            if ($usado->material->tipo === 'material') {
+                $usado->material->increment('stock', $usado->cantidad);
+            }
+
+            $usado->delete();
+            $orden->recalcularTotal();
+        });
+
+        return redirect()->route('ordenes.show', $orden)->with('exito', 'Material retirado y stock devuelto.');
     }
 
     public function subirFoto(Request $request, OrdenServicio $orden)

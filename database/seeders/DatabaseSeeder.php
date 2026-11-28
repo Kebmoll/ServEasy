@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             AdminSeeder::class,
             TecnicoSeeder::class,
             ClienteSeeder::class,
+            MaterialSeeder::class,
             CitaSeeder::class,
         ]);
     }

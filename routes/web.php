@@ -6,6 +6,7 @@ use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CitaController;
 use App\Http\Controllers\OrdenController;
+use App\Http\Controllers\MaterialController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -35,6 +36,10 @@ Route::middleware('auth')->group(function () {
     //except('show'): no hay vista de detalle de cliente
     Route::resource('clientes', ClienteController::class)->except('show');
 
+    //parameters(): la URL es /inventario pero el modelo se llama Material
+    Route::resource('inventario', MaterialController::class)->parameters(['inventario' => 'material'])->except('show')->middleware('rol:admin');
+    Route::post('/inventario/{material}/entrada', [MaterialController::class, 'entrada'])->name('inventario.entrada')->middleware('rol:admin');
+
     Route::get('/calendario', [CitaController::class, 'index'])->name('calendario');
 
     Route::resource('citas', CitaController::class)->only(['store', 'update']);
@@ -45,6 +50,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('ordenes', OrdenController::class)->parameters(['ordenes' => 'orden'])->only(['index', 'show', 'update']);
     Route::post('/ordenes/{orden}/fotos', [OrdenController::class, 'subirFoto'])->name('ordenes.fotos.store');
     Route::delete('/fotos/{foto}', [OrdenController::class, 'borrarFoto'])->name('ordenes.fotos.destroy');
+    Route::post('/ordenes/{orden}/materiales', [OrdenController::class, 'agregarMaterial'])->name('ordenes.materiales.store');
+    Route::delete('/materiales-usados/{usado}', [OrdenController::class, 'quitarMaterial'])->name('ordenes.materiales.destroy');
 
     Route::get('/citas/empalme', [CitaController::class, 'empalme'])->name('citas.empalme');
 });

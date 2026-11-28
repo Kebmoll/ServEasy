@@ -64,6 +64,64 @@
         </div>
     </div>
 
+    {{--materiales usados: aquí se descuenta el stock--}}
+    <div class="card shadow-sm border-0 mb-4" style="max-width: 700px;">
+        <div class="card-body">
+            <h5 class="fw-bold mb-3">Materiales y herramientas usados</h5>
+
+            @if ($orden->estado_orden !== 'cancelada')
+                <form action="{{ route('ordenes.materiales.store', $orden) }}" method="POST" class="row g-2 mb-3">
+                    @csrf
+                    <div class="col-md-6">
+                        <select name="material_id" class="form-select">
+                            @foreach ($materiales as $m)
+                                <option value="{{ $m->id }}">
+                                    {{ $m->nombre }} ({{ $m->tipo === 'material' ? $m->stock . ' ' . $m->unidad . ' en stock' : 'herramienta' }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="number" step="0.01" min="0.01" name="cantidad" class="form-control" placeholder="Cantidad">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-sv-verde w-100">Agregar</button>
+                    </div>
+                </form>
+            @else
+                <p class="text-muted small">Orden cancelada: ya no se pueden modificar los materiales.</p>
+            @endif
+
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr><th>Material</th><th>Cantidad</th><th>Costo</th><th>Subtotal</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @forelse ($orden->materialesUsados as $u)
+                        <tr>
+                            <td>{{ $u->material->nombre }}</td>
+                            <td>{{ $u->cantidad + 0 }} {{ $u->material->unidad }}</td>
+                            <td>${{ number_format($u->costo_unitario_al_momento, 2) }}</td>
+                            <td>${{ number_format($u->cantidad * $u->costo_unitario_al_momento, 2) }}</td>
+                            <td class="text-end">
+                                @if ($orden->estado_orden !== 'cancelada')
+                                    <form action="{{ route('ordenes.materiales.destroy', $u) }}" method="POST"
+                                        onsubmit="return confirm('¿Quitar este material? Se devolverá al stock.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="text-muted small">Sin materiales registrados.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     {{--las fotos van en otra tarjeta porque no se pueden anidar formularios--}}
     <div class="card shadow-sm border-0" style="max-width: 700px;">
         <div class="card-body">

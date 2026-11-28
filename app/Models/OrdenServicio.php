@@ -39,6 +39,20 @@ class OrdenServicio extends Model
         return $this->belongsTo(Cita::class);
     }
 
+    //total = mano de obra + (cantidad x costo guardado) de cada material usado
+    public function recalcularTotal(): void
+    {
+        $materiales = $this->materialesUsados()->get()
+            ->sum(fn ($u) => $u->cantidad * $u->costo_unitario_al_momento);
+
+        $this->update(['total' => $this->mano_obra + $materiales]);
+    }
+
+    public function materialesUsados()
+    {
+        return $this->hasMany(MaterialUsado::class, 'orden_id');
+    }
+
     public function fotos()
     {
         return $this->hasMany(OrdenFoto::class, 'orden_id');
