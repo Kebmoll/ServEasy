@@ -48,13 +48,25 @@ class OrdenServicio extends Model
         $this->update(['total' => $this->mano_obra + $materiales]);
     }
 
+    //órdenes completadas con saldo > 0 (saldo_calculado); base común del dashboard y de los reportes
+    public static function conSaldoPendiente()
+    {
+        return static::where('estado_orden', 'completada')
+            ->with('cita.cliente')
+            ->withSum('pagos', 'monto')
+            ->get()
+            ->map(function ($o) {
+                $o->saldo_calculado = round($o->total - $o->pagos_sum_monto, 2);
+                return $o;
+            })
+            ->filter(fn ($o) => $o->saldo_calculado > 0);
+    }
+
     //suma de saldos de órdenes completadas; el dashboard y los reportes deben usar este mismo método para coincidir
     public static function totalPorCobrar(): float
     {
         //withSum agrega pagos_sum_monto a cada orden con una sola consulta (null si no tiene pagos)
-        $ordenes = static::where('estado_orden', 'completada')->withSum('pagos', 'monto')->get();
-
-        return round($ordenes->sum(fn ($o) => $o->total - $o->pagos_sum_monto), 2);
+        return round(static::conSaldoPendiente()->sum('saldo_calculado'), 2);
     }
 
     public function pagos()

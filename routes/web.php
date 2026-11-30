@@ -9,6 +9,7 @@ use App\Http\Controllers\OrdenController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ReporteController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -29,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('rol:admin');
+    Route::get('/reportes', [ReporteController::class, 'index'])->middleware('rol:admin');
 
     //resource genera las 7 index, create, store, edit, update, destroy, show.
     Route::resource('tecnicos', TecnicoController::class);
