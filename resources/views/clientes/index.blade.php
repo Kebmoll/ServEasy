@@ -25,7 +25,7 @@
                 <tr>
                     <th>Nombre</th>
                     <th>Teléfono</th>
-                    <th>Dirección</th>
+                    <th>Dirección del cliente</th>
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>

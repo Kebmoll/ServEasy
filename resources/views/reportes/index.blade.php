@@ -40,7 +40,8 @@
         {{--1) ingresos del periodo--}}
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100"><div class="card-body">
-                <h5 class="fw-bold">Ingresos del periodo</h5>
+                <h5 class="fw-bold mb-0">Ingresos del periodo</h5>
+                <small class="text-muted d-block mb-2">Pagos recibidos entre las fechas elegidas (por fecha de pago)</small>
                 <div class="fs-2 fw-bold text-success mb-2">${{ number_format($ingresosTotal, 2) }}</div>
                 @forelse ($porMetodo as $metodo => $total)
                     <div class="d-flex justify-content-between small">
@@ -56,7 +57,8 @@
         {{--2) servicios más pedidos--}}
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100"><div class="card-body">
-                <h5 class="fw-bold">Servicios más pedidos</h5>
+                <h5 class="fw-bold mb-0">Servicios más pedidos</h5>
+                <small class="text-muted d-block mb-2">Citas agendadas en el periodo, de cualquier estado</small>
                 @forelse ($servicios as $tipo => $total)
                     <div class="d-flex justify-content-between">
                         <span>{{ $nombresServicio[$tipo] }}</span>
@@ -71,9 +73,10 @@
         {{--3) por técnico--}}
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100"><div class="card-body">
-                <h5 class="fw-bold">Por técnico</h5>
+                <h5 class="fw-bold mb-0">Por técnico</h5>
+                <small class="text-muted d-block mb-2">Citas del periodo e ingresos cobrados de sus órdenes</small>
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Técnico</th><th>Citas</th><th class="text-end">Ingresos</th></tr></thead>
+                    <thead><tr><th>Técnico</th><th>Citas agendadas</th><th class="text-end">Ingresos</th></tr></thead>
                     <tbody>
                         @foreach ($tecnicos as $t)
                             <tr>

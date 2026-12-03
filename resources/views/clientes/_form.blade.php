@@ -1,6 +1,6 @@
 {{--el guion bajo significa que es parcial--}}
 {{--$cliente solo existe al editar; con ?? null el mismo form sirve para crear--}}
-@foreach (['nombre' => 'Nombre completo', 'telefono' => 'Teléfono', 'direccion' => 'Dirección'] as $campo => $etiqueta)
+@foreach (['nombre' => 'Nombre completo', 'telefono' => 'Teléfono', 'direccion' => 'Dirección del cliente (domicilio)'] as $campo => $etiqueta)
     <div class="mb-3">
         <label class="form-label">{{ $etiqueta }}</label>
         <input type="text" name="{{ $campo }}" value="{{ old($campo, $cliente->$campo ?? '') }}"

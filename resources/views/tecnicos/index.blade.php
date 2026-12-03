@@ -40,8 +40,8 @@
                     <th><a href="{{ request()->fullUrlWithQuery(['orden' => 'especialidad', 'dir' => request('dir') === 'asc' ? 'desc' : 'asc']) }}" class="text-decoration-none text-dark">Especialidad <i class="bi bi-arrow-down-up"></i></a></th>
                     <th>Teléfono</th>
                     <th>Correo</th>
-                    <th>Agenda</th>
-                    <th>Estado</th>
+                    <th>Puede agendar citas</th>
+                    <th>Cuenta</th>
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>

@@ -14,6 +14,6 @@ class ClienteSeeder extends Seeder
     public function run(): void
     {
         //20 clientes de prueba
-        Cliente::factory()->count(20)->create();
+        Cliente::factory()->count(40)->create();
     }
 }

@@ -68,6 +68,13 @@
         .cita-card[role=button]:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
     </style>
 
+    {{--leyenda: el color de la barra izquierda de cada cita es el estado de la cita (no el de su orden)--}}
+    <div class="small text-muted mb-2 d-flex gap-3">
+        <span><span class="badge bg-warning">&nbsp;</span> Cita pendiente</span>
+        <span><span class="badge bg-primary">&nbsp;</span> Cita en proceso</span>
+        <span><span class="badge bg-success">&nbsp;</span> Cita completada</span>
+    </div>
+
     <div class="calendario-semana">
         @foreach ($dias as $i => $nombreDia)
             @php
@@ -163,9 +170,9 @@
                         <option value="mecanico">Mecánico</option>
                     </select>
 
-                    <label class="form-label small mb-0">Inicio</label>
+                    <label class="form-label small mb-0">Inicio de la cita</label>
                     <input type="datetime-local" name="inicio" id="inicio" class="form-control mb-2">
-                    <label class="form-label small mb-0">Fin</label>
+                    <label class="form-label small mb-0">Fin de la cita</label>
                     <input type="datetime-local" name="fin" id="fin" class="form-control mb-2">
 
                     <label class="form-label small mb-0">Dirección del servicio</label>

@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class OrdenServicio extends Model
 {
+    use HasFactory;
+
     //una sola fuente de estados: clave de la BD => texto que se muestra
     public const ESTADOS = [
         'cotizacion' => 'Cotización',

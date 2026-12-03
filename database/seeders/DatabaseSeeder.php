@@ -22,6 +22,8 @@ class DatabaseSeeder extends Seeder
             ClienteSeeder::class,
             MaterialSeeder::class,
             CitaSeeder::class,
+            OrdenSeeder::class,
+            PagoSeeder::class,
         ]);
     }
 }

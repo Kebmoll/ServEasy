@@ -15,9 +15,9 @@
                     <th>#</th>
                     <th>Cliente</th>
                     <th>Técnico</th>
-                    <th>Fecha</th>
-                    <th>Estado</th>
-                    <th>Total</th>
+                    <th>Fecha del servicio</th>
+                    <th>Estado de la orden</th>
+                    <th>Total de la orden</th>
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>
@@ -27,7 +27,7 @@
                         <td>{{ $orden->id }}</td>
                         <td>{{ $orden->cita->cliente->nombre }}</td>
                         <td>{{ $orden->cita->tecnico->usuario->nombre }}</td>
-                        <td>{{ $orden->fecha->format('d/m/Y') }}</td>
+                        <td>{{ $orden->cita->inicio->format('d/m/Y H:i') }}</td>
                         <td><span class="badge bg-{{ $colores[$orden->estado_orden] }}">{{ \App\Models\OrdenServicio::ESTADOS[$orden->estado_orden] }}</span></td>
                         <td>${{ number_format($orden->total, 2) }}</td>
                         <td class="text-end">

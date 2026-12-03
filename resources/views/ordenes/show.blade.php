@@ -13,8 +13,8 @@
 
     <h2 class="fw-bold mb-1">Orden #{{ $orden->id }}</h2>
     <p class="text-muted">
-        {{ $orden->cita->cliente->nombre }} · {{ $orden->cita->tecnico->usuario->nombre }}
-        · {{ $orden->cita->direccion }} · {{ $orden->fecha->format('d/m/Y') }}
+        Cliente: {{ $orden->cita->cliente->nombre }} · Técnico: {{ $orden->cita->tecnico->usuario->nombre }}
+        · Lugar del servicio: {{ $orden->cita->direccion }} · Fecha del servicio: {{ $orden->cita->inicio->format('d/m/Y H:i') }}
     </p>
 
     <div class="card shadow-sm border-0 mb-4" style="max-width: 700px;">
@@ -56,7 +56,7 @@
                     <input type="number" step="0.01" min="0" name="mano_obra" value="{{ old('mano_obra', $orden->mano_obra) }}" class="form-control">
                 </div>
 
-                <p class="fw-semibold">Total: ${{ number_format($orden->total, 2) }}</p>
+                <p class="fw-semibold">Total de la orden (mano de obra + materiales): ${{ number_format($orden->total, 2) }}</p>
 
                 <button type="submit" class="btn btn-sv-verde">Guardar</button>
                 <a href="{{ route('ordenes.index') }}" class="btn btn-outline-secondary">Volver</a>
@@ -115,7 +115,7 @@
 
             <table class="table table-sm mb-0">
                 <thead>
-                    <tr><th>Material</th><th>Cantidad</th><th>Costo</th><th>Subtotal</th><th></th></tr>
+                    <tr><th>Material</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th><th></th></tr>
                 </thead>
                 <tbody>
                     @forelse ($orden->materialesUsados as $u)
@@ -150,8 +150,8 @@
                 <h5 class="fw-bold mb-3">Cobros</h5>
 
                 <div class="d-flex gap-4 mb-3">
-                    <div><div class="text-muted small">Total</div><div class="fw-bold">${{ number_format($orden->total, 2) }}</div></div>
-                    <div><div class="text-muted small">Pagado</div><div class="fw-bold">${{ number_format($orden->total - $orden->saldo, 2) }}</div></div>
+                    <div><div class="text-muted small">Total de la orden</div><div class="fw-bold">${{ number_format($orden->total, 2) }}</div></div>
+                    <div><div class="text-muted small">Total pagado</div><div class="fw-bold">${{ number_format($orden->total - $orden->saldo, 2) }}</div></div>
                     <div>
                         <div class="text-muted small">Saldo pendiente</div>
                         <div class="fw-bold {{ $orden->saldo > 0 ? 'text-danger' : 'text-success' }}">${{ number_format($orden->saldo, 2) }}</div>
@@ -162,9 +162,11 @@
                     <form action="{{ route('pagos.store', $orden) }}" method="POST" class="row g-2 mb-3" data-titulo="Registrar pago" data-validar data-confirmar="Se registrará el cobro y bajará el saldo de la orden." data-boton="Registrar" data-tipo="normal">
                         @csrf
                         <div class="col-md-3">
+                            <label class="form-label small mb-0">Monto a pagar ($)</label>
                             <input type="number" step="0.01" min="0.01" name="monto" class="form-control" placeholder="Monto" required>
                         </div>
                         <div class="col-md-3">
+                            <label class="form-label small mb-0">Método de pago</label>
                             <select name="metodo" class="form-select">
                                 @foreach (\App\Models\Pago::METODOS as $clave => $texto)
                                     <option value="{{ $clave }}">{{ $texto }}</option>
@@ -172,16 +174,18 @@
                             </select>
                         </div>
                         <div class="col-md-3">
+                            <label class="form-label small mb-0">Fecha de pago</label>
                             <input type="date" name="fecha" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}" class="form-control" required>
                         </div>
                         <div class="col-md-3">
+                            <label class="form-label small mb-0">&nbsp;</label>
                             <button type="submit" class="btn btn-sv-verde w-100">Registrar pago</button>
                         </div>
                     </form>
                 @endif
 
                 <table class="table table-sm mb-0">
-                    <thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th></th></tr></thead>
+                    <thead><tr><th>Fecha de pago</th><th>Método</th><th>Monto</th><th></th></tr></thead>
                     <tbody>
                         @forelse ($orden->pagos as $p)
                             <tr>

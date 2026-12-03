@@ -15,7 +15,7 @@
 
 <div class="row g-2 mb-3">
     <div class="col-md-6">
-        <label class="form-label">Tipo</label>
+        <label class="form-label">Tipo de artículo</label>
         <select name="tipo" class="form-select">
             <option value="material" @selected(old('tipo', $m->tipo ?? '') === 'material')>Material (descuenta stock)</option>
             <option value="herramienta" @selected(old('tipo', $m->tipo ?? '') === 'herramienta')>Herramienta (solo se registra)</option>

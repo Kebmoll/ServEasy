@@ -63,11 +63,11 @@ class ReporteExport implements FromArray, WithTitle, ShouldAutoSize, WithStrictN
             ['TOTAL', (float) $d['ingresosTotal']]
         );
 
-        $this->seccion('SERVICIOS MÁS PEDIDOS', ['Servicio', 'Citas'],
+        $this->seccion('SERVICIOS MÁS PEDIDOS', ['Servicio', 'Citas agendadas'],
             $d['servicios']->map(fn ($total, $tipo) => [$nombresServicio[$tipo], $total])->values()->all()
         );
 
-        $this->seccion('POR TÉCNICO', ['Técnico', 'Citas', 'Ingresos'],
+        $this->seccion('POR TÉCNICO', ['Técnico', 'Citas agendadas', 'Ingresos'],
             $d['tecnicos']->map(fn ($t) => [$t['nombre'], $t['servicios'], (float) $t['ingresos']])->values()->all()
         );
 

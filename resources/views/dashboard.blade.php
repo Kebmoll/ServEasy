@@ -11,10 +11,10 @@
                 :detalle="$citasHoyCompletadas . ' completadas, ' . ($citasHoyTotal - $citasHoyCompletadas) . ' pendientes'" />
         </div>
         <div class="col-md-3">
-            <x-stat-card titulo="Ingresos del mes" :valor="'$' . number_format($ingresosMes, 2)" color="verde" />
+            <x-stat-card titulo="Ingresos del mes" :valor="'$' . number_format($ingresosMes, 2)" color="verde" detalle="Pagos recibidos este mes" />
         </div>
         <div class="col-md-3">
-            <x-stat-card titulo="Por cobrar" :valor="'$' . number_format($porCobrar, 2)" color="rojo" :detalle="$clientesConSaldo . ' clientes con saldo pendiente'" />
+            <x-stat-card titulo="Por cobrar" :valor="'$' . number_format($porCobrar, 2)" color="rojo" :detalle="$clientesConSaldo . ' clientes con saldo en órdenes completadas'" />
         </div>
         <div class="col-md-3">
             <x-stat-card titulo="Órdenes pendientes" :valor="$ordenesPendientes" color="azul" detalle="Cotización, confirmada o en proceso" />
@@ -65,7 +65,7 @@
                             <div>
                                 <div class="fw-semibold">#{{ $o->id }} · {{ $o->cita->cliente->nombre }}</div>
                                 {{--diffForHumans: "hace 3 días", "hace 19 horas"--}}
-                                <small class="text-muted">{{ ucfirst($o->cita->tipo_servicio) }} · {{ $o->fecha->diffForHumans() }}</small>
+                                <small class="text-muted">{{ ucfirst($o->cita->tipo_servicio) }} · Servicio: {{ $o->cita->inicio->format('d/m/Y') }} ({{ $o->cita->inicio->diffForHumans() }})</small>
                             </div>
                             <span class="badge bg-{{ $coloresOrden[$o->estado_orden] }}">{{ \App\Models\OrdenServicio::ESTADOS[$o->estado_orden] }}</span>
                         </a>
@@ -105,7 +105,7 @@
                         <a href="{{ route('ordenes.show', $p->orden_id) }}" class="d-flex justify-content-between align-items-center border-top py-2 text-decoration-none text-dark">
                             <div>
                                 <div class="fw-semibold">{{ $p->orden->cita->cliente->nombre }}</div>
-                                <small class="text-muted">{{ $p->fecha->format('d/m/Y') }} · {{ \App\Models\Pago::METODOS[$p->metodo] }}</small>
+                                <small class="text-muted">Pagado el {{ $p->fecha->format('d/m/Y') }} · {{ \App\Models\Pago::METODOS[$p->metodo] }}</small>
                             </div>
                             <span class="fw-bold text-success">${{ number_format($p->monto, 2) }}</span>
                         </a>

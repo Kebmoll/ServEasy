@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cita;
 use App\Models\Cliente;
+use App\Models\OrdenServicio;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Tecnico;
 use Illuminate\Http\Request;
@@ -95,7 +96,13 @@ class CitaController extends Controller
         $datos = collect($datos)->except(['modo_cliente', 'cliente_nombre', 'cliente_telefono'])->all();
         $datos['estado'] ??= 'pendiente';
 
-        $cita ? $cita->update($datos) : Cita::create($datos);
+        if ($cita) {
+            $cita->update($datos);
+            //la orden guarda la fecha del servicio; si la cita se reprograma, la orden se actualiza igual
+            OrdenServicio::where('cita_id', $cita->id)->update(['fecha' => Carbon::parse($datos['inicio'])->toDateString()]);
+        } else {
+            Cita::create($datos);
+        }
     }
 
     //si la petición viene del modal (fetch) se responde JSON; el mensaje se guarda en sesión y sale al recargar

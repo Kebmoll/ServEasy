@@ -36,7 +36,7 @@
 
     <h2>Servicios más pedidos</h2>
     <table>
-        <tr><th>Servicio</th><th class="der">Citas</th></tr>
+        <tr><th>Servicio</th><th class="der">Citas agendadas</th></tr>
         @forelse ($servicios as $tipo => $total)
             <tr><td>{{ $nombresServicio[$tipo] }}</td><td class="der">{{ $total }}</td></tr>
         @empty
@@ -46,7 +46,7 @@
 
     <h2>Por técnico</h2>
     <table>
-        <tr><th>Técnico</th><th>Citas</th><th class="der">Ingresos</th></tr>
+        <tr><th>Técnico</th><th>Citas agendadas</th><th class="der">Ingresos</th></tr>
         @foreach ($tecnicos as $t)
             <tr><td>{{ $t['nombre'] }}</td><td>{{ $t['servicios'] }}</td><td class="der">${{ number_format($t['ingresos'], 2) }}</td></tr>
         @endforeach

@@ -31,7 +31,13 @@ class TecnicoSeeder extends Seeder
             ]
         );
         
-        //count(10)->create() usa la factory 10 veces
-        Tecnico::factory()->count(10)->create();
+        //2 de cada especialidad, para que el calendario y los reportes tengan variedad
+        foreach (['electricista', 'plomero', 'mecanico'] as $especialidad) {
+            Tecnico::factory()->count(2)->create(['especialidad' => $especialidad]);
+        }
+
+        //un técnico desactivado: se ve como "Inactivo" y no puede iniciar sesión (su contraseña es 123456)
+        $inactivo = Tecnico::factory()->create(['especialidad' => 'plomero']);
+        $inactivo->usuario->update(['activo' => false]);
     }
 }

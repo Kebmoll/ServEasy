@@ -65,10 +65,10 @@
                 <tr>
                     <th>Nombre</th>
                     <th>Categoría</th>
-                    <th>Tipo</th>
-                    <th>Stock</th>
+                    <th>Tipo de artículo</th>
+                    <th>Stock actual</th>
                     <th>Stock mínimo</th>
-                    <th>Costo</th>
+                    <th>Costo unitario</th>
                     <th class="text-end">Acciones</th>
                 </tr>
             </thead>
