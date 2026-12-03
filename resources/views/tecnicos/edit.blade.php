@@ -6,7 +6,7 @@
 
     <div class="card shadow-sm border-0" style="max-width: 600px;">
         <div class="card-body">
-            <form action="{{ route('tecnicos.update', $tecnico) }}" method="POST">
+            <form action="{{ route('tecnicos.update', $tecnico) }}" method="POST" data-titulo="Guardar cambios" data-validar data-confirmar="Se actualizarán los datos del técnico." data-boton="Guardar" data-tipo="normal">
                 @csrf
                 @method('PUT')
 

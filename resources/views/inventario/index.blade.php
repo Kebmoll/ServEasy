@@ -89,7 +89,7 @@
                         <td class="text-end">
                             {{--entrada de stock: solo materiales; la cantidad se suma al stock actual--}}
                             @if ($m->tipo === 'material')
-                                <form action="{{ route('inventario.entrada', $m) }}" method="POST" class="d-inline-flex gap-1 me-2">
+                                <form action="{{ route('inventario.entrada', $m) }}" method="POST" class="d-inline-flex gap-1 me-2" data-titulo="Registrar entrada" data-validar data-confirmar="Se sumará la cantidad al stock de este artículo." data-boton="Registrar" data-tipo="normal">
                                     @csrf
                                     <input type="number" step="0.01" min="0.01" name="cantidad" class="form-control form-control-sm" style="width: 80px;" placeholder="+ cant." required>
                                     <button type="submit" class="btn btn-sm btn-outline-success" title="Registrar entrada"><i class="bi bi-box-arrow-in-down"></i></button>
@@ -99,7 +99,7 @@
                                 <i class="bi bi-pencil"></i>
                             </a>
                             <form action="{{ route('inventario.destroy', $m) }}" method="POST" class="d-inline"
-                                  onsubmit="return confirm('¿Eliminar este artículo?');">
+                                  data-titulo="Eliminar artículo" data-confirmar="Esta acción no se puede deshacer." data-boton="Eliminar">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>

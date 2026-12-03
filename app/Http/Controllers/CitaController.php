@@ -98,6 +98,18 @@ class CitaController extends Controller
         $cita ? $cita->update($datos) : Cita::create($datos);
     }
 
+    //si la petición viene del modal (fetch) se responde JSON; el mensaje se guarda en sesión y sale al recargar
+    private function respuesta(Request $request, string $mensaje)
+    {
+        if ($request->wantsJson()) {
+            session()->flash('exito', $mensaje);
+
+            return response()->json(['ok' => true]);
+        }
+
+        return redirect()->back()->with('exito', $mensaje);
+    }
+
     public function store(Request $request)
     {
         //Gate::authorize lanza 403 si la policy dice que no
@@ -105,7 +117,7 @@ class CitaController extends Controller
 
         $this->guardar($request);
 
-        return redirect()->back()->with('exito', 'Cita agendada correctamente.');
+        return $this->respuesta($request, 'Cita agendada correctamente.');
     }
 
     public function update(Request $request, Cita $cita)
@@ -114,6 +126,6 @@ class CitaController extends Controller
 
         $this->guardar($request, $cita);
 
-        return redirect()->back()->with('exito', 'Cita actualizada correctamente.');
+        return $this->respuesta($request, 'Cita actualizada correctamente.');
     }
 }

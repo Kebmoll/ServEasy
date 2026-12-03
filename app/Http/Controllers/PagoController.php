@@ -15,9 +15,11 @@ class PagoController extends Controller
         abort_if($orden->estado_orden === 'cancelada', 403);
 
         $datos = $request->validate([
-            'monto' => 'required|numeric|min:0.01',
+            'monto' => ['required', 'numeric', 'min:0.01', 'max:' . $orden->saldo],
             'metodo' => ['required', Rule::in(array_keys(Pago::METODOS))],
             'fecha' => 'required|date|before_or_equal:today',
+            ], [
+                'monto.max' => 'El monto excede el saldo pendiente ($' . number_format($orden->saldo, 2) . ').',
         ]);
 
         //pago parcial sí, pero nunca mayor al saldo; round evita errores de centavos con decimales

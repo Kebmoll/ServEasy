@@ -6,7 +6,7 @@
 
     <div class="card shadow-sm border-0" style="max-width: 600px;">
         <div class="card-body">
-            <form action="{{ route('tecnicos.store') }}" method="POST">
+            <form action="{{ route('tecnicos.store') }}" method="POST" data-titulo="Crear técnico" data-validar data-confirmar="Se creará el técnico con acceso al sistema." data-boton="Crear" data-tipo="normal">
                 @csrf
 
                 <div class="mb-3">

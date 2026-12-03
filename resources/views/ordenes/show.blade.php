@@ -19,7 +19,7 @@
 
     <div class="card shadow-sm border-0 mb-4" style="max-width: 700px;">
         <div class="card-body">
-            <form action="{{ route('ordenes.update', $orden) }}" method="POST">
+            <form action="{{ route('ordenes.update', $orden) }}" method="POST" data-confirmar-si="estado_orden=cancelada" data-titulo="Cancelar orden" data-validar data-confirmar="Se devolverá el stock de los materiales y la orden no se podrá reactivar." data-boton="Sí, cancelar">
                 @csrf
                 @method('PUT')
 
@@ -127,7 +127,7 @@
                             <td class="text-end">
                                 @if ($orden->estado_orden !== 'cancelada')
                                     <form action="{{ route('ordenes.materiales.destroy', $u) }}" method="POST"
-                                        onsubmit="return confirm('¿Quitar este material? Se devolverá al stock.');">
+                                        data-titulo="Quitar material" data-confirmar="Se devolverá la cantidad al stock." data-boton="Quitar">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
@@ -159,7 +159,7 @@
                 </div>
 
                 @if ($orden->estado_orden !== 'cancelada' && $orden->saldo > 0)
-                    <form action="{{ route('pagos.store', $orden) }}" method="POST" class="row g-2 mb-3">
+                    <form action="{{ route('pagos.store', $orden) }}" method="POST" class="row g-2 mb-3" data-titulo="Registrar pago" data-validar data-confirmar="Se registrará el cobro y bajará el saldo de la orden." data-boton="Registrar" data-tipo="normal">
                         @csrf
                         <div class="col-md-3">
                             <input type="number" step="0.01" min="0.01" name="monto" class="form-control" placeholder="Monto" required>
@@ -189,7 +189,7 @@
                                 <td>{{ \App\Models\Pago::METODOS[$p->metodo] }}</td>
                                 <td>${{ number_format($p->monto, 2) }}</td>
                                 <td class="text-end">
-                                    <form action="{{ route('pagos.destroy', $p) }}" method="POST" onsubmit="return confirm('¿Eliminar este pago?');">
+                                    <form action="{{ route('pagos.destroy', $p) }}" method="POST" data-titulo="Eliminar pago" data-confirmar="El saldo de la orden volverá a subir." data-boton="Eliminar">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
@@ -236,7 +236,7 @@
                                 {{--asset('storage/...') pasa por el enlace creado con storage:link--}}
                                 <img src="{{ asset('storage/' . $foto->ruta) }}" class="img-fluid rounded mb-1">
                                 <form action="{{ route('ordenes.fotos.destroy', $foto) }}" method="POST"
-                                      onsubmit="return confirm('¿Eliminar esta foto?');">
+                                      data-titulo="Eliminar foto" data-confirmar="La foto se borrará de forma permanente." data-boton="Eliminar">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>

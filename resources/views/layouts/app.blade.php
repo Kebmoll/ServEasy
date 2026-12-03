@@ -42,40 +42,41 @@
 </head>
 <body>
 
-<div class="d-flex">
+    <div class="d-flex">
 
-    {{--sidebar: con componentes <x-nav-item> reutilizables--}}
-    <nav class="sv-sidebar p-3" style="width: 240px;">
-        <h4 class="fw-bold mb-1">ServEasy</h4>
-        <p class="small mb-4" style="opacity: .8;">Gestión de servicios</p>
+        {{--sidebar: con componentes <x-nav-item> reutilizables--}}
+        <nav class="sv-sidebar p-3" style="width: 240px;">
+            <h4 class="fw-bold mb-1">ServEasy</h4>
+            <p class="small mb-4" style="opacity: .8;">Gestión de servicios</p>
 
-        @if (auth()->user()->rol === 'admin')
-            <x-nav-item icono="house" texto="Inicio" url="/dashboard" />
-        @endif
-        <x-nav-item icono="calendar3" texto="Calendario" url="/calendario" />
-        <x-nav-item icono="clipboard-check" texto="Órdenes" url="/ordenes" />
-        <x-nav-item icono="person-lines-fill" texto="Clientes" url="/clientes" />
-        @if (auth()->user()->rol === 'admin')
-            <x-nav-item icono="box-seam" texto="Inventario" url="/inventario" />
-            <x-nav-item icono="people" texto="Técnicos" url="/tecnicos" />
-            <x-nav-item icono="bar-chart" texto="Reportes" url="/reportes" />
-        @endif
+            @if (auth()->user()->rol === 'admin')
+                <x-nav-item icono="house" texto="Inicio" url="/dashboard" />
+            @endif
+            <x-nav-item icono="calendar3" texto="Calendario" url="/calendario" />
+            <x-nav-item icono="clipboard-check" texto="Órdenes" url="/ordenes" />
+            <x-nav-item icono="person-lines-fill" texto="Clientes" url="/clientes" />
+            @if (auth()->user()->rol === 'admin')
+                <x-nav-item icono="box-seam" texto="Inventario" url="/inventario" />
+                <x-nav-item icono="people" texto="Técnicos" url="/tecnicos" />
+                <x-nav-item icono="bar-chart" texto="Reportes" url="/reportes" />
+            @endif
 
-        <form action="{{ route('logout') }}" method="POST" class="mt-5">
-            @csrf
-            <button type="submit" class="btn btn-outline-light btn-sm w-100">
-                <i class="bi bi-box-arrow-right"></i> Cerrar sesión
-            </button>
-        </form>
-    </nav>
+            <form action="{{ route('logout') }}" method="POST" class="mt-5" data-titulo="Cerrar sesión" data-confirmar="Tendrás que volver a iniciar sesión para entrar." data-boton="Cerrar sesión" data-tipo="normal">
+                @csrf
+                <button type="submit" class="btn btn-outline-light btn-sm w-100">
+                    <i class="bi bi-box-arrow-right"></i> Cerrar sesión
+                </button>
+            </form>
+        </nav>
 
-    {{--contenido de cada página--}}
-    <main class="flex-grow-1 p-4">
-        @yield('contenido')
-    </main>
+        {{--contenido de cada página--}}
+        <main class="flex-grow-1 p-4">
+            @yield('contenido')
+        </main>
 
-</div>
+    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <x-modal-confirmar />
 </body>
 </html>

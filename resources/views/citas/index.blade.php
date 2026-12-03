@@ -52,7 +52,23 @@
         </form>
     @endif
 
-    <div class="row row-cols-1 row-cols-md-4 row-cols-xl-7 g-2">
+    <style>
+        /* 7 columnas siempre en una fila; si no caben, scroll horizontal en vez de bajar los días */
+        .calendario-semana { display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: .5rem; overflow-x: auto; padding-bottom: .5rem; }
+        /* min-width 0: sin esto el texto largo estira la columna en vez de cortarse */
+        .calendario-semana > div { min-width: 0; }
+        .calendario-semana .card-body { min-height: 220px; }
+        .calendario-semana .border-success .card-header { background: #e8f5e9 !important; }
+
+        .cita-card { border: 1px solid #e5e7eb; border-left: 4px solid #adb5bd; border-radius: .5rem; padding: .5rem; background: #fff; }
+        .cita-card div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cita-card.estado-pendiente { border-left-color: #ffc107; }
+        .cita-card.estado-en_proceso { border-left-color: #0d6efd; }
+        .cita-card.estado-completada { border-left-color: #198754; }
+        .cita-card[role=button]:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+    </style>
+
+    <div class="calendario-semana">
         @foreach ($dias as $i => $nombreDia)
             @php
                 $dia = $lunes->copy()->addDays($i);
@@ -60,15 +76,16 @@
                 $citasDia = $citas[$dia->toDateString()] ?? collect();
             @endphp
 
-            <div class="col">
+            <div>
                 {{--el día de hoy se resalta con borde verde--}}
                 <div class="card h-100 shadow-sm {{ $dia->isToday() ? 'border-success' : 'border-0' }}">
                     <div class="card-header bg-white fw-semibold small">
-                        {{ $nombreDia }} {{ $dia->format('d') }}
+                        <span class="text-muted text-uppercase" style="font-size: .7rem;">{{ mb_substr($nombreDia, 0, 3) }}</span>
+                        <div class="fs-5 fw-bold lh-1">{{ $dia->format('d') }}</div>
                     </div>
                     <div class="card-body p-2">
                         @forelse ($citasDia as $cita)
-                            <div class="border rounded p-2 mb-2 small" @can('update', $cita) role="button" onclick="editarCita(this)" @endcan
+                            <div class="cita-card mb-2 small estado-{{ $cita->estado }}" @can('update', $cita) role="button" onclick="editarCita(this)" @endcan
                                 data-cita="{{ json_encode([
                                     'id' => $cita->id, 'cliente_id' => $cita->cliente_id, 'tecnico_id' => $cita->tecnico_id,
                                     'tipo_servicio' => $cita->tipo_servicio, 'direccion' => $cita->direccion,'latitud' => $cita->latitud, 'longitud' => $cita->longitud,
@@ -105,6 +122,8 @@
                 </div>
 
                 <div class="modal-body">
+                    {{--aquí se muestran los errores de validación sin salir del modal--}}
+                    <div id="erroresCita" class="alert alert-danger d-none"><ul class="mb-0"></ul></div>
                     {{--elegir cliente existente o darlo de alta aquí mismo--}}
                     <div class="btn-group w-100 mb-3">
                         <input type="radio" class="btn-check" name="modo_cliente" id="modoExistente" value="existente" checked onchange="alternarCliente()">
@@ -194,7 +213,7 @@
             const f = e.target;
 
             //si falta algún dato se envía igual: el servidor muestra el error de validación
-            if (!f.inicio.value || !f.fin.value) return f.submit();
+            if (!f.inicio.value || !f.fin.value) return enviarCita(f);
 
             const params = new URLSearchParams({
                 tecnico_id: f.tecnico_id.value,
@@ -207,8 +226,70 @@
             const r = await (await fetch("{{ route('citas.empalme') }}?" + params)).json();
 
             //f.submit() no vuelve a disparar onsubmit, así que no hay bucle
-            if (!r.empalme || confirm(r.mensaje + '\n\n¿Agendar de todas formas?')) f.submit();
+            if (r.empalme) {
+                //se cierra el modal de la cita (esperando a que termine de cerrarse) para que el de confirmación quede solo
+                await new Promise((listo) => {
+                    document.getElementById('modalCita').addEventListener('hidden.bs.modal', listo, { once: true });
+                    modal().hide();
+                });
+
+                const ok = await confirmar({
+                    titulo: 'Horario ocupado',
+                    mensaje: r.mensaje + ' ¿Agendar de todas formas?',
+                    boton: 'Sí, agendar',
+                    tipo: 'normal',
+                });
+
+                //el modal de la cita se vuelve a abrir con todo lo que se había escrito
+                modal().show();
+
+                if (!ok) return;
+            }
+
+            enviarCita(f);
         }
+
+        //envía el formulario sin recargar la página: si hay errores se muestran en el modal, si no, se recarga el calendario
+        async function enviarCita(f) {
+            limpiarErrores();
+
+            //FormData ya incluye el _token y el _method (PUT al editar); Accept JSON hace que Laravel responda errores en JSON
+            const r = await fetch(f.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: new FormData(f),
+            });
+
+            if (r.ok) return location.reload();
+
+            if (r.status === 422) return mostrarErrores((await r.json()).errors);
+
+            mostrarErrores({ general: ['No se pudo guardar la cita (error ' + r.status + ').'] });
+        }
+
+        //lista los mensajes en la alerta del modal y marca en rojo cada campo con error
+        function mostrarErrores(errores) {
+            const caja = document.getElementById('erroresCita');
+            const lista = caja.querySelector('ul');
+
+            for (const [campo, mensajes] of Object.entries(errores)) {
+                mensajes.forEach(m => lista.insertAdjacentHTML('beforeend', '<li>' + m + '</li>'));
+                document.getElementById('formCita').elements[campo]?.classList?.add('is-invalid');
+            }
+
+            caja.classList.remove('d-none');
+            caja.scrollIntoView({ block: 'nearest' });
+        }
+
+        function limpiarErrores() {
+            const caja = document.getElementById('erroresCita');
+            caja.classList.add('d-none');
+            caja.querySelector('ul').innerHTML = '';
+            document.querySelectorAll('#formCita .is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        }
+
+        //al cerrar el modal se borran los errores para que no aparezcan la próxima vez que se abra
+        document.getElementById('modalCita').addEventListener('hidden.bs.modal', limpiarErrores);
 
         //muestra el bloque del cliente según el radio elegido
         function alternarCliente() {

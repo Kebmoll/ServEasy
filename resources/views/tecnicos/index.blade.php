@@ -74,7 +74,7 @@
                                 </a>
                                 {{--el mismo botón alterna: desactiva si está activo, reactiva si no--}}
                                 <form action="{{ route('tecnicos.destroy', $tecnico) }}" method="POST" class="d-inline"
-                                    onsubmit="return confirm('¿Cambiar el estado de este técnico?');">
+                                    data-titulo="Cambiar estado" data-confirmar="El técnico se activará o se desactivará. Su historial se conserva." data-boton="Sí, cambiar" data-tipo="normal">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm {{ $tecnico->usuario->activo ? 'btn-outline-danger' : 'btn-outline-success' }}">
