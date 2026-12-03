@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Exports\ReporteExport;
+use Maatwebsite\Excel\Facades\Excel;
 
 use App\Models\Cita;
 use App\Models\Pago;
@@ -68,6 +70,11 @@ class ReporteController extends Controller
         //?formato=pdf descarga este mismo reporte (mismos datos y filtros) como PDF
         if ($request->formato === 'pdf') {
             return Pdf::loadView('reportes.pdf', $datos)->download('reporte-serveasy-' . now()->format('Y-m-d') . '.pdf');
+        }
+
+        //?formato=excel descarga los mismos datos como libro .xlsx, una hoja por reporte
+        if ($request->formato === 'excel') {
+            return Excel::download(new ReporteExport($datos), 'reporte-serveasy-' . now()->format('Y-m-d') . '.xlsx');
         }
 
         return view('reportes.index', $datos);

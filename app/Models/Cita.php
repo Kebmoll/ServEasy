@@ -15,6 +15,8 @@ class Cita extends Model
     protected $casts = [
         'inicio' => 'datetime',
         'fin' => 'datetime',
+        'latitud' => 'float',
+        'longitud' => 'float',
     ];
 
     protected $fillable = [
@@ -23,7 +25,9 @@ class Cita extends Model
         'tipo_servicio', 
         'inicio', 
         'fin', 
-        'direccion', 
+        'direccion',
+        'latitud',
+        'longitud',
         'estado'
     ];
 

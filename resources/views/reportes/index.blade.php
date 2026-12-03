@@ -29,6 +29,9 @@
             <a href="{{ request()->fullUrlWithQuery(['formato' => 'pdf']) }}" class="btn btn-outline-danger">
                 <i class="bi bi-file-earmark-pdf"></i> PDF
             </a>
+            <a href="{{ request()->fullUrlWithQuery(['formato' => 'excel']) }}" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </a>
         </div>
     </form>
 

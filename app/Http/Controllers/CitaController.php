@@ -76,6 +76,9 @@ class CitaController extends Controller
             'inicio' => 'required|date',
             'fin' => 'required|date|after:inicio',
             'direccion' => 'required|string|max:255',
+            //vienen de los campos ocultos que llena el botón Buscar; null si la dirección se escribió a mano
+            'latitud' => 'nullable|numeric|between:-90,90',
+            'longitud' => 'nullable|numeric|between:-180,180',
             'estado' => 'nullable|in:pendiente,en_proceso,completada',
         ]);
 

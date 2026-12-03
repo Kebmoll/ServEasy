@@ -71,7 +71,7 @@
                             <div class="border rounded p-2 mb-2 small" @can('update', $cita) role="button" onclick="editarCita(this)" @endcan
                                 data-cita="{{ json_encode([
                                     'id' => $cita->id, 'cliente_id' => $cita->cliente_id, 'tecnico_id' => $cita->tecnico_id,
-                                    'tipo_servicio' => $cita->tipo_servicio, 'direccion' => $cita->direccion, 'estado' => $cita->estado,
+                                    'tipo_servicio' => $cita->tipo_servicio, 'direccion' => $cita->direccion,'latitud' => $cita->latitud, 'longitud' => $cita->longitud,
                                     'inicio' => $cita->inicio->format('Y-m-d\TH:i'), 'fin' => $cita->fin->format('Y-m-d\TH:i'),
                                 ]) }}">
                                 <span class="badge bg-{{ $colores[$cita->estado] }}">{{ $cita->inicio->format('H:i') }} - {{ $cita->fin->format('H:i') }}</span>
@@ -89,6 +89,9 @@
 
     {{--formulario aparte porque no se pueden anidar formularios; el botón de arriba lo envía con form="formOrden"--}}
     <form id="formOrden" method="POST">@csrf</form>
+    {{--Leaflet: librería gratuita de mapas, se carga desde un CDN--}}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
     {{--Modal único: sirve para crear (POST) y editar (PUT); el script cambia action y método--}}
     <div class="modal fade" id="modalCita" tabindex="-1">
         <div class="modal-dialog">
@@ -147,7 +150,20 @@
                     <input type="datetime-local" name="fin" id="fin" class="form-control mb-2">
 
                     <label class="form-label small mb-0">Dirección del servicio</label>
-                    <input type="text" name="direccion" id="direccion" class="form-control mb-2" placeholder="Dirección del servicio">
+                    {{--Enter busca la dirección en vez de enviar el formulario--}}
+                    <div class="input-group mb-1">
+                        <input type="text" name="direccion" id="direccion" class="form-control" placeholder="Dirección del servicio"
+                            onkeydown="if (event.key === 'Enter') { event.preventDefault(); buscarDireccion(); }">
+                        <button type="button" class="btn btn-outline-secondary" onclick="buscarDireccion()">
+                            <i class="bi bi-search"></i> Buscar
+                        </button>
+                    </div>
+                    <input type="hidden" name="latitud" id="latitud">
+                    <input type="hidden" name="longitud" id="longitud">
+                    <div id="resultadosDireccion" class="list-group mb-1"></div>
+                    <div id="estadoDireccion" class="small mb-2"></div>
+                    {{--mapa con pin movible; empieza oculto y solo aparece cuando hay coordenadas--}}
+                    <div id="mapaCita" class="rounded border mb-2 d-none" style="height: 220px; z-index: 0;"></div>
 
                     {{--el estado solo se muestra al editar--}}
                     <label class="form-label small mb-0 d-none" id="etiquetaEstado">Estado de la cita</label>
@@ -209,12 +225,144 @@
             }
         }
 
+        //mapa del modal: se crea una sola vez y después solo se mueve el pin
+        let mapaCita = null;
+        let pinCita = null;
+
+        function mostrarMapa(lat, lon) {
+            const caja = document.getElementById('mapaCita');
+            caja.classList.remove('d-none');
+
+            if (!mapaCita) {
+                mapaCita = L.map(caja).setView([lat, lon], 18);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap',
+                }).addTo(mapaCita);
+
+                //draggable: el pin se arrastra; tocar el mapa también lo mueve
+                pinCita = L.marker([lat, lon], { draggable: true }).addTo(mapaCita);
+                pinCita.on('dragend', () => moverPin(pinCita.getLatLng()));
+                mapaCita.on('click', (e) => {
+                    pinCita.setLatLng(e.latlng);
+                    moverPin(e.latlng);
+                });
+            }
+
+            pinCita.setLatLng([lat, lon]);
+
+            //el mapa se creó con el contenedor oculto o recién abierto; invalidateSize le avisa su tamaño real
+            setTimeout(() => {
+                mapaCita.invalidateSize();
+                mapaCita.setView([lat, lon], 18);
+            }, 200);
+        }
+
+        //al mover el pin se actualizan las coordenadas que se guardan con la cita
+        function moverPin(punto) {
+            document.getElementById('latitud').value = punto.lat.toFixed(7);
+            document.getElementById('longitud').value = punto.lng.toFixed(7);
+
+            const estado = document.getElementById('estadoDireccion');
+            estado.className = 'small mb-2 text-success';
+            estado.textContent = 'Ubicación ajustada con el pin.';
+        }
+
+        //cada vez que el modal termina de abrirse: si la cita ya tiene coordenadas se muestra el mapa, si no se oculta
+        document.getElementById('modalCita').addEventListener('shown.bs.modal', () => {
+            const lat = parseFloat(document.getElementById('latitud').value);
+            const lon = parseFloat(document.getElementById('longitud').value);
+
+            if (!isNaN(lat) && !isNaN(lon)) {
+                mostrarMapa(lat, lon);
+                const estado = document.getElementById('estadoDireccion');
+                estado.className = 'small mb-2 text-success';
+                estado.textContent = 'Ubicación guardada. Si no es exacta, mueve el pin.';
+            } else {
+                document.getElementById('mapaCita').classList.add('d-none');
+            }
+        });
+
+        //busca la dirección en Nominatim (API REST de OpenStreetMap) directo desde el navegador, así no depende del
+        //certificado SSL de PHP. Es un botón y no autocompletado porque Nominatim prohíbe consultar con cada tecla
+        async function buscarDireccion() {
+            const texto = document.getElementById('direccion').value.trim();
+            const lista = document.getElementById('resultadosDireccion');
+            const estado = document.getElementById('estadoDireccion');
+            lista.innerHTML = '';
+
+            if (texto.length < 4) {
+                estado.className = 'small mb-2 text-muted';
+                estado.textContent = 'Escribe al menos 4 caracteres.';
+                return;
+            }
+
+            estado.className = 'small mb-2 text-muted';
+            estado.textContent = 'Buscando...';
+
+            try {
+                const params = new URLSearchParams({ q: texto, format: 'json', limit: 5, countrycodes: 'mx' });
+                const lugares = await (await fetch('https://nominatim.openstreetmap.org/search?' + params, {
+                    headers: { 'Accept-Language': 'es' },
+                })).json();
+
+                if (!lugares.length) {
+                    estado.className = 'small mb-2 text-danger';
+                    estado.textContent = 'No se encontró. Prueba con calle, número y ciudad.';
+                    return;
+                }
+
+                estado.textContent = 'Elige la dirección correcta:';
+
+                //botones creados con textContent (no innerHTML) para que el texto de la API nunca se interprete como HTML
+                for (const lugar of lugares) {
+                    const boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.className = 'list-group-item list-group-item-action small';
+                    boton.textContent = lugar.display_name;
+                    boton.onclick = () => elegirDireccion(lugar);
+                    lista.appendChild(boton);
+                }
+            } catch (e) {
+                //sin internet o API caída: la dirección escrita a mano se puede guardar igual
+                estado.className = 'small mb-2 text-danger';
+                estado.textContent = 'No se pudo consultar el mapa. Puedes guardar la dirección escrita.';
+            }
+        }
+
+        //al elegir un resultado se llenan la dirección y las coordenadas ocultas
+        function elegirDireccion(lugar) {
+            document.getElementById('latitud').value = Number(lugar.lat).toFixed(7);
+            document.getElementById('longitud').value = Number(lugar.lon).toFixed(7);
+            document.getElementById('resultadosDireccion').innerHTML = '';
+
+            const estado = document.getElementById('estadoDireccion');
+            estado.className = 'small mb-2 text-success';
+            estado.textContent = 'Zona encontrada: ' + lugar.display_name + '. Mueve el pin hasta la casa exacta.';
+            mostrarMapa(Number(lugar.lat), Number(lugar.lon));
+        }
+
+        //si se edita el texto después de elegir, las coordenadas ya no corresponden y se borran
+        function direccionEditada() {
+            document.getElementById('latitud').value = '';
+            document.getElementById('longitud').value = '';
+            document.getElementById('mapaCita').classList.add('d-none');
+            document.getElementById('estadoDireccion').textContent = '';
+        }
+
+        //reset() no vacía los campos ocultos, por eso se limpian a mano al abrir el modal
+        function limpiarUbicacion() {
+            direccionEditada();
+            document.getElementById('resultadosDireccion').innerHTML = '';
+        }
+
         function nuevaCita() {
             const f = document.getElementById('formCita');
             f.reset();
             f.action = "{{ route('citas.store') }}";
             document.getElementById('metodo').value = 'POST';
             document.getElementById('tituloModal').textContent = 'Nueva cita';
+            limpiarUbicacion();
             document.getElementById('estado').classList.add('d-none');
             document.getElementById('etiquetaEstado').classList.add('d-none');
             document.getElementById('btnOrden').classList.add('d-none');
@@ -230,7 +378,9 @@
             f.action = "{{ url('citas') }}/" + c.id;
             document.getElementById('metodo').value = 'PUT';
             document.getElementById('tituloModal').textContent = 'Editar cita';
-            for (const campo of ['cliente_id', 'tecnico_id', 'tipo_servicio', 'direccion', 'estado', 'inicio', 'fin']) {
+            document.getElementById('resultadosDireccion').innerHTML = '';
+            document.getElementById('estadoDireccion').textContent = '';
+            for (const campo of ['cliente_id', 'tecnico_id', 'tipo_servicio', 'direccion', 'latitud', 'longitud', 'estado', 'inicio', 'fin']) {
                 document.getElementById(campo).value = c[campo];
             }
             document.getElementById('estado').classList.remove('d-none');

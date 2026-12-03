@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Cita;
 use App\Models\Material;
 use App\Models\MaterialUsado;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use App\Models\OrdenFoto;
 use App\Models\OrdenServicio;
 use Illuminate\Http\Request;
@@ -53,7 +55,12 @@ class OrdenController extends Controller
         //lista para el select de "agregar material"
         $materiales = Material::orderBy('nombre')->get();
 
-        return view('ordenes.show', compact('orden', 'materiales'));
+        //coordenadas de la dirección del servicio (null si la API falla o no la encuentra)
+        $ubicacion = $orden->cita->latitud && $orden->cita->longitud
+            ? ['lat' => $orden->cita->latitud, 'lon' => $orden->cita->longitud]
+            : $this->ubicar($orden->cita->direccion);
+
+        return view('ordenes.show', compact('orden', 'materiales', 'ubicacion'));
     }
 
     public function update(Request $request, OrdenServicio $orden)
@@ -105,6 +112,33 @@ class OrdenController extends Controller
         });
 
         return redirect()->route('ordenes.show', $orden)->with('exito', 'Orden actualizada correctamente.');
+    }
+
+    //consume la API REST de Nominatim (OpenStreetMap): convierte una dirección en latitud y longitud
+    private function ubicar(string $direccion): ?array
+    {
+        try {
+            //Cache: la misma dirección se consulta una sola vez en 30 días (Nominatim pide no abusar)
+            return Cache::remember('geo:' . md5($direccion), now()->addDays(30), function () use ($direccion) {
+                //Nominatim exige un User-Agent que identifique la aplicación
+                $respuesta = Http::timeout(5)
+                    ->withHeaders(['User-Agent' => 'ServEasy-proyecto-escolar/1.0'])
+                    ->get('https://nominatim.openstreetmap.org/search', [
+                        'q' => $direccion,
+                        'format' => 'json',
+                        'limit' => 1,
+                        'countrycodes' => 'mx',
+                    ]);
+
+                //json(0) toma el primer resultado; si no hay ninguno, queda null
+                $lugar = $respuesta->json(0);
+
+                return $lugar ? ['lat' => (float) $lugar['lat'], 'lon' => (float) $lugar['lon']] : null;
+            });
+        } catch (\Throwable $e) {
+            //sin internet o API caída: la orden sigue funcionando, solo sin mapa
+            return null;
+        }
     }
 
     public function agregarMaterial(Request $request, OrdenServicio $orden)

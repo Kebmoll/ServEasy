@@ -64,6 +64,27 @@
         </div>
     </div>
 
+    {{--mapa del servicio: coordenadas obtenidas de la API Nominatim; sin ellas la tarjeta no se muestra--}}
+    @if ($ubicacion)
+        <div class="card shadow-sm border-0 mb-4" style="max-width: 700px;">
+            <div class="card-body">
+                <h5 class="fw-bold mb-1">Ubicación del servicio</h5>
+                <p class="text-muted small">{{ $orden->cita->direccion }}</p>
+
+                {{--mapa incrustado de OpenStreetMap: bbox es el recuadro que se ve, marker es el pin--}}
+                <iframe class="w-100 rounded border mb-3" height="300" loading="lazy"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox={{ $ubicacion['lon'] - 0.005 }}%2C{{ $ubicacion['lat'] - 0.003 }}%2C{{ $ubicacion['lon'] + 0.005 }}%2C{{ $ubicacion['lat'] + 0.003 }}&layer=mapnik&marker={{ $ubicacion['lat'] }}%2C{{ $ubicacion['lon'] }}">
+                </iframe>
+
+                {{--en el celular este enlace abre la app de mapas con la ruta lista--}}
+                <a href="https://www.google.com/maps/dir/?api=1&destination={{ $ubicacion['lat'] }},{{ $ubicacion['lon'] }}"
+                target="_blank" class="btn btn-sv-verde">
+                    <i class="bi bi-geo-alt"></i> Cómo llegar
+                </a>
+            </div>
+        </div>
+    @endif
+
     {{--materiales usados: aquí se descuenta el stock--}}
     <div class="card shadow-sm border-0 mb-4" style="max-width: 700px;">
         <div class="card-body">
