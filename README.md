@@ -1,58 +1,255 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ServEasy
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema web de citas y órdenes de servicio para un negocio pequeño de servicio técnico a domicilio (electricidad, plomería y mecánica).
 
-## About Laravel
+Flujo que cubre: **Cita → Orden de servicio → Materiales usados → Cobro → Reporte**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Es de uso interno: lo usan el dueño del negocio (Admin) y sus técnicos. Los clientes no tienen cuenta; el negocio agenda la cita por ellos.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Objetivo
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Centralizar en una sola aplicación la agenda, las órdenes de servicio, el inventario y los cobros, y darle al dueño reportes de ingresos, servicios más pedidos, desempeño por técnico y clientes con pagos pendientes.
 
-## Learning Laravel
+## Tecnologías
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Capa | Tecnología |
+|---|---|
+| Backend | Laravel 13, PHP 8.3 o superior |
+| Base de datos | MySQL (migraciones y Eloquent) |
+| Interfaz | Blade + Bootstrap 5.3 y Bootstrap Icons (por CDN) |
+| Mapas | Leaflet + OpenStreetMap (por CDN) |
+| PDF | barryvdh/laravel-dompdf |
+| Excel | maatwebsite/excel 4.x |
+| API REST | Nominatim (OpenStreetMap), sin llave ni cuenta |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+No se necesita Node ni `npm install`: Bootstrap y Leaflet se cargan por CDN, así que se requiere internet para que se vean los estilos.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Requisitos
 
-## Agentic Development
+- PHP 8.3 o superior con las extensiones `curl`, `mbstring`, `openssl`, `pdo_mysql`, `gd`, `zip` y `xml`
+- Composer 2
+- MySQL o MariaDB (XAMPP sirve)
+- Conexión a internet
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalación paso a paso
 
-```bash
-composer require laravel/boost --dev
+1. **Obtener el código** y abrir una terminal en la carpeta del proyecto.
 
-php artisan boost:install
+2. **Instalar dependencias:**
+   ```
+   composer install
+   ```
+
+3. **Crear el archivo de entorno:**
+   ```
+   copy .env.example .env        (Windows)
+   cp .env.example .env          (Linux / Mac)
+   ```
+
+4. **Generar la llave de la aplicación:**
+   ```
+   php artisan key:generate
+   ```
+
+5. **Crear la base de datos.** En phpMyAdmin (o en MySQL) crea una base vacía llamada `serveasy` con cotejamiento `utf8mb4_unicode_ci`.
+
+6. **Revisar `.env`** (ver la sección siguiente).
+
+7. **Crear las tablas y los datos de prueba:**
+   ```
+   php artisan migrate --seed
+   ```
+
+8. **Enlazar el almacenamiento de las fotos** (una sola vez):
+   ```
+   php artisan storage:link
+   ```
+
+9. **Iniciar la aplicación:**
+   ```
+   php artisan serve
+   ```
+   Abrir http://localhost:8000 e iniciar sesión con un usuario de prueba.
+
+## Variables de entorno (`.env`)
+
+| Variable | Valor | Para qué sirve |
+|---|---|---|
+| `APP_LOCALE` | `es` | Fechas y mensajes en español |
+| `DB_CONNECTION` | `mysql` | Tipo de base de datos |
+| `DB_HOST` | `127.0.0.1` | Servidor de MySQL |
+| `DB_PORT` | `3306` | Puerto de MySQL |
+| `DB_DATABASE` | `serveasy` | Nombre de la base |
+| `DB_USERNAME` | `root` | Usuario de MySQL (en XAMPP) |
+| `DB_PASSWORD` | vacío | Contraseña de MySQL (en XAMPP va vacía) |
+| `SESSION_DRIVER` | `database` | Las sesiones se guardan en la tabla `sessions` |
+| `CACHE_STORE` | `database` | El caché se guarda en la tabla `cache` |
+
+El sistema no usa llaves ni credenciales de servicios externos.
+
+## Migraciones, seeders y factories
+
+```
+php artisan migrate                 # crea las tablas
+php artisan migrate:fresh --seed    # borra todo, recrea las tablas y carga los datos de prueba
+php artisan db:seed                 # solo ejecuta los seeders
+php artisan db:seed --class=MaterialSeeder   # un seeder en particular
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Orden en que corre `DatabaseSeeder` (importa porque unos dependen de otros):
 
-## Contributing
+1. `AdminSeeder`: usuario administrador.
+2. `TecnicoSeeder`: un técnico fijo y 10 aleatorios (con `TecnicoFactory` y `UsuarioFactory`).
+3. `ClienteSeeder`: 20 clientes (con `ClienteFactory`).
+4. `MaterialSeeder`: 15 artículos de inventario con datos fijos, 3 de ellos con stock bajo a propósito.
+5. `CitaSeeder`: 15 citas (con `CitaFactory`); necesita técnicos y clientes ya creados.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Los seeders usan `updateOrCreate` donde corresponde, así que el administrador y el técnico fijo no se duplican si se vuelven a ejecutar.
 
-## Code of Conduct
+## Usuarios de prueba
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Son cuentas de desarrollo creadas por los seeders. Cámbialas si el sistema se llega a usar en serio.
 
-## Security Vulnerabilities
+| Rol | Usuario | Contraseña | Qué puede hacer |
+|---|---|---|---|
+| Admin | `admin` | `admin123` | Todo: dashboard, calendario, órdenes, cobros, técnicos, inventario y reportes |
+| Técnico (con permiso de agendar) | `tecnico` | `tecnico123` | Ver sus citas, crear y editar citas, registrar el trabajo de sus órdenes |
+| Técnicos aleatorios | generados por Faker | `123456` | Ven solo sus citas; el permiso de agendar varía |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Estructura de carpetas
 
-## License
+```
+app/
+  Exports/ReporteExport.php          Libro de Excel de los reportes
+  Http/
+    Controllers/                     Lógica de cada módulo
+    Middleware/VerificarRol.php      Middleware 'rol' (admin / tecnico)
+  Models/                            Modelos Eloquent
+  Policies/CitaPolicy.php            Permisos sobre las citas
+  Providers/AppServiceProvider.php   Gate 'gestionar-tecnicos'
+bootstrap/app.php                    Registro del alias del middleware
+database/
+  factories/                         Datos falsos para pruebas
+  migrations/                        Estructura de la base de datos
+  seeders/                           Datos iniciales
+resources/views/
+  layouts/app.blade.php              Plantilla base (menú lateral)
+  components/                        alerta, nav-item, stat-card
+  auth/ citas/ clientes/ inventario/ ordenes/ reportes/ tecnicos/
+  dashboard.blade.php
+routes/web.php                       Todas las rutas
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Módulos y funcionalidades
+
+| Módulo | Controlador | Modelos | Qué hace |
+|---|---|---|---|
+| Acceso | `AuthController` | Usuario | Inicio y cierre de sesión, redirección según el rol |
+| Dashboard | `DashboardController` | Cita, OrdenServicio, Pago | Citas de hoy, ingresos del mes, por cobrar y órdenes pendientes |
+| Calendario y citas | `CitaController` | Cita, Cliente | Calendario semanal, modal de nueva/editar cita, alta de cliente al vuelo, aviso de empalme de horario, búsqueda de dirección con pin en mapa |
+| Clientes | `ClienteController` | Cliente | Alta, edición y búsqueda por nombre o teléfono |
+| Órdenes | `OrdenController` | OrdenServicio, OrdenFoto, MaterialUsado | Estados de la orden, datos del vehículo (solo mecánico), fotos antes y después, materiales usados con descuento y devolución de stock, mapa del servicio |
+| Cobros | `PagoController` | Pago | Pagos parciales; el saldo se calcula, no se guarda |
+| Técnicos | `TecnicoController` | Tecnico, Usuario | CRUD, desactivación en lugar de borrado, búsqueda, ordenamiento, restablecer contraseña |
+| Inventario | `MaterialController` | Material | CRUD, filtros, stock bajo en rojo y entradas de stock |
+| Reportes | `ReporteController` | Pago, Cita, OrdenServicio | Ingresos por periodo, servicios más pedidos, ingresos por técnico, clientes con saldo; exportación a PDF y Excel |
+
+### Reglas de negocio importantes
+
+- Los **materiales** descuentan stock al registrarse en una orden; las **herramientas** solo se registran.
+- Al **cancelar** una orden se devuelve el stock, y una orden cancelada no se puede reactivar.
+- Al usar un material se guarda su costo de ese momento (`costo_unitario_al_momento`), para que cambios de precio no alteren órdenes anteriores.
+- **Total** = mano de obra + materiales. **Saldo** = total − pagos.
+- **Por cobrar** = suma de los saldos de las órdenes en estado *Completada*. El dashboard y los reportes usan el mismo método (`OrdenServicio::conSaldoPendiente()`), por eso siempre coinciden.
+- Un técnico no se borra, se desactiva (`activo = false`) para conservar su historial, y no puede iniciar sesión.
+
+## Base de datos
+
+| Tabla | Campos principales |
+|---|---|
+| `usuarios` | id, nombre, usuario, password, rol (admin / tecnico), activo |
+| `tecnicos` | id, usuario_id, especialidad, telefono, correo, puede_agendar |
+| `clientes` | id, nombre, telefono, direccion, notas |
+| `citas` | id, cliente_id, tecnico_id, tipo_servicio, inicio, fin, direccion, latitud, longitud, estado |
+| `ordenes_servicio` | id, cita_id, descripcion_trabajo, vehiculo_marca, vehiculo_modelo, vehiculo_anio, vehiculo_placas, mano_obra, total, estado_orden, fecha |
+| `orden_fotos` | id, orden_id, tipo (antes / despues), ruta |
+| `materiales` | id, nombre, categoria, tipo (material / herramienta), unidad, costo_unitario, stock, stock_minimo |
+| `materiales_usados` | id, orden_id, material_id, cantidad, costo_unitario_al_momento |
+| `pagos` | id, orden_id, monto, metodo, fecha |
+
+### Relaciones entre modelos
+
+| Relación | Tipo |
+|---|---|
+| Usuario – Tecnico | Un usuario tiene un técnico (`hasOne`) |
+| Tecnico – Cita | Un técnico tiene muchas citas (`hasMany`) |
+| Cliente – Cita | Un cliente tiene muchas citas (`hasMany`) |
+| Cita – OrdenServicio | Una cita tiene una orden (`hasOne`) |
+| OrdenServicio – Pago, MaterialUsado, OrdenFoto | Una orden tiene muchos de cada uno (`hasMany`) |
+| Material – MaterialUsado | Un material aparece en muchos usos (`hasMany`) |
+
+## Autenticación
+
+- Guard `web` con driver de **sesión** y provider `eloquent` que apunta al modelo `App\Models\Usuario` (`config/auth.php`).
+- `AuthController::login` valida los datos, llama a `Auth::attempt()` y, si las credenciales son correctas, rechaza a los usuarios con `activo = false`. Después regenera la sesión (`session()->regenerate()`) para evitar fijación de sesión.
+- `logout` cierra la sesión del guard e invalida el token CSRF.
+- La ruta de login tiene `throttle:5,1`: máximo 5 intentos por minuto, contra ataques de fuerza bruta.
+- Las rutas del sistema están dentro de `Route::middleware('auth')`, y las de login dentro de `guest`.
+- Las contraseñas se guardan con hash gracias al cast `hashed` del modelo `Usuario`.
+
+## Autorización
+
+- **Middleware** `VerificarRol` (alias `rol` en `bootstrap/app.php`): `->middleware('rol:admin')` devuelve 403 si el usuario no tiene ese rol. Protege dashboard, reportes, inventario y cobros.
+- **Gate** `gestionar-tecnicos` (en `AppServiceProvider`): solo el rol admin; se aplica en `TecnicoController`.
+- **Policy** `CitaPolicy`:
+  - `create`: admin, o técnico con `puede_agendar`.
+  - `update`: admin, o el técnico dueño de la cita. Las órdenes, fotos y materiales reutilizan esta regla a través de su cita.
+- **Directivas Blade** `@can('create', \App\Models\Cita::class)` y `@can('update', $cita)` muestran u ocultan botones del calendario.
+- Un técnico solo ve sus citas y sus órdenes: el filtro se aplica en el controlador, no solo en la vista.
+
+## Exportación de archivos
+
+En **Reportes**, los botones **PDF** y **Excel** descargan los mismos datos que se ven en pantalla, con el mismo rango de fechas.
+
+- PDF: `barryvdh/laravel-dompdf` con la vista `reportes/pdf.blade.php`.
+- Excel: `maatwebsite/excel` con `App\Exports\ReporteExport` (una sola hoja con las 4 secciones).
+
+## Consumo de API REST
+
+El sistema consume **Nominatim** (https://nominatim.openstreetmap.org), la API de búsqueda de OpenStreetMap. No requiere llave ni cuenta.
+
+- **Modal de cita:** el botón **Buscar** consulta la API desde el navegador (`fetch`) y muestra hasta 5 direcciones. Al elegir una, aparece un mapa con un pin que se puede arrastrar para ajustar el punto exacto. Las coordenadas se guardan en `citas.latitud` y `citas.longitud`. La dirección escrita por el usuario no se modifica.
+- **Orden de servicio:** muestra el mapa con las coordenadas guardadas y el botón **Cómo llegar**. Si la cita no tiene coordenadas (por ejemplo, las del seeder), `OrdenController::ubicar()` consulta la API desde Laravel con `Http::get()` y guarda el resultado 30 días en caché. Si la API falla, simplemente no se muestra el mapa.
+- Nominatim permite una consulta por segundo y prohíbe el autocompletado por cada tecla; por eso la búsqueda es con botón.
+
+### Nota para Windows con XAMPP o Herd
+
+La consulta que hace Laravel puede fallar con `cURL error 60` si PHP no tiene certificados. Solución:
+
+1. Descargar https://curl.se/ca/cacert.pem y guardarlo en una carpeta fija.
+2. Ejecutar `php --ini` para ver cuál `php.ini` se está usando.
+3. Agregar al final de ese `php.ini`:
+   ```
+   curl.cainfo="RUTA\cacert.pem"
+   openssl.cafile="RUTA\cacert.pem"
+   ```
+4. Reiniciar `php artisan serve` (y Apache, si aplica).
+
+La búsqueda de direcciones del modal no depende de esto, porque la hace el navegador.
+
+## Problemas comunes
+
+| Síntoma | Causa y solución |
+|---|---|
+| Las fotos no se ven | Falta `php artisan storage:link` |
+| Error `Unknown column` | Falta ejecutar `php artisan migrate` |
+| El sitio no carga (`ERR_CONNECTION_REFUSED`) | `php artisan serve` no está corriendo |
+| Error de conexión a la base | MySQL apagado, o `.env` con otro nombre de base |
+| Sin estilos | No hay internet (Bootstrap por CDN) |
+| El Excel o PDF no se genera | Falta una extensión de PHP (`gd`, `zip`, `xml` o `mbstring`) |
+| Paginación con flechas enormes | Debe usarse `links('pagination::bootstrap-5')` |
+
+## Autor
+
+José Eduardo López Martínez 359645
+Proyecto final de Aplicaciones Web Interactivas.
