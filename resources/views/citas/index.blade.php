@@ -132,14 +132,14 @@
                         <label class="btn btn-outline-secondary" for="modoNuevo">Cliente nuevo</label>
                     </div>
 
-                    <div id="bloqueExistente" class="mb-3">
+                    <div id="bloqueExistente" class="mb-3 position-relative">
                         <label class="form-label small mb-0">Cliente</label>
-                        <input type="text" id="buscarCliente" class="form-control mb-2" placeholder="Buscar cliente..." oninput="filtrarClientes()">
-                        <select name="cliente_id" id="cliente_id" class="form-select">
-                            @foreach (\App\Models\Cliente::orderBy('nombre')->get() as $c)
-                                <option value="{{ $c->id }}">{{ $c->nombre }} - {{ $c->telefono }}</option>
-                            @endforeach
-                        </select>
+                        <input type="text" id="buscarCliente" class="form-control" placeholder="Escribe el nombre o el teléfono..."
+                            autocomplete="off" oninput="filtrarClientes()" onfocus="mostrarClientes()">
+                        {{--aquí queda el id del cliente elegido; es lo que se envía al servidor--}}
+                        <input type="hidden" name="cliente_id" id="cliente_id">
+                        <div id="listaClientes" class="list-group position-absolute w-100 shadow d-none" style="z-index: 5; max-height: 220px; overflow-y: auto;"></div>
+                        <div id="estadoCliente" class="small mt-1"></div>
                     </div>
 
                     <div id="bloqueNuevo" class="mb-3 d-none">
@@ -298,13 +298,69 @@
             document.getElementById('bloqueNuevo').classList.toggle('d-none', !nuevo);
         }
 
-        //búsqueda: oculta las opciones que no contienen el texto escrito
-        function filtrarClientes() {
-            const texto = document.getElementById('buscarCliente').value.toLowerCase();
-            for (const o of document.getElementById('cliente_id').options) {
-                o.hidden = !o.text.toLowerCase().includes(texto);
+        //todos los clientes se mandan una vez al abrir la página; la búsqueda se hace aquí, sin pedirle nada al servidor
+        const clientes = @json(\App\Models\Cliente::orderBy('nombre')->get(['id', 'nombre', 'telefono']));
+
+        //arma la lista de sugerencias según lo escrito (máximo 8, para que no se haga enorme)
+        function mostrarClientes() {
+            const texto = document.getElementById('buscarCliente').value.trim().toLowerCase();
+            const lista = document.getElementById('listaClientes');
+            lista.innerHTML = '';
+
+            const coincidencias = clientes.filter(c => (c.nombre + ' ' + c.telefono).toLowerCase().includes(texto));
+
+            if (!coincidencias.length) {
+                lista.innerHTML = '<div class="list-group-item small text-muted">Sin resultados. Usa "Cliente nuevo" para darlo de alta.</div>';
             }
+
+            //botones creados con textContent para que un nombre raro nunca se interprete como HTML
+            for (const c of coincidencias.slice(0, 8)) {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = 'list-group-item list-group-item-action small';
+                boton.textContent = c.nombre + ' - ' + c.telefono;
+                boton.onclick = () => elegirCliente(c);
+                lista.appendChild(boton);
+            }
+
+            if (coincidencias.length > 8) {
+                lista.insertAdjacentHTML('beforeend', '<div class="list-group-item small text-muted">Hay más resultados: sigue escribiendo para acotar.</div>');
+            }
+
+            lista.classList.remove('d-none');
         }
+
+        //al escribir, la elección anterior se borra: así nunca se guarda un cliente que ya no corresponde al texto
+        function filtrarClientes() {
+            document.getElementById('cliente_id').value = '';
+            document.getElementById('estadoCliente').textContent = '';
+            mostrarClientes();
+        }
+
+        function elegirCliente(c) {
+            document.getElementById('cliente_id').value = c.id;
+            document.getElementById('buscarCliente').value = c.nombre + ' - ' + c.telefono;
+            document.getElementById('listaClientes').classList.add('d-none');
+
+            const estado = document.getElementById('estadoCliente');
+            estado.className = 'small mt-1 text-success';
+            estado.textContent = 'Cliente seleccionado.';
+        }
+
+        //se usa al abrir "Nueva cita": reset() no vacía los campos ocultos
+        function limpiarCliente() {
+            document.getElementById('cliente_id').value = '';
+            document.getElementById('buscarCliente').value = '';
+            document.getElementById('listaClientes').classList.add('d-none');
+            document.getElementById('estadoCliente').textContent = '';
+        }
+
+        //un clic fuera del campo cierra la lista
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#bloqueExistente')) {
+                document.getElementById('listaClientes').classList.add('d-none');
+            }
+        });
 
         //mapa del modal: se crea una sola vez y después solo se mueve el pin
         let mapaCita = null;
@@ -444,6 +500,7 @@
             document.getElementById('metodo').value = 'POST';
             document.getElementById('tituloModal').textContent = 'Nueva cita';
             limpiarUbicacion();
+            limpiarCliente();
             document.getElementById('estado').classList.add('d-none');
             document.getElementById('etiquetaEstado').classList.add('d-none');
             document.getElementById('btnOrden').classList.add('d-none');
@@ -465,6 +522,11 @@
                 document.getElementById(campo).value = c[campo];
             }
             document.getElementById('estado').classList.remove('d-none');
+            //el campo muestra el nombre del cliente de la cita y la lista queda cerrada
+            const cliente = clientes.find(x => x.id == c.cliente_id);
+            document.getElementById('buscarCliente').value = cliente ? cliente.nombre + ' - ' + cliente.telefono : '';
+            document.getElementById('listaClientes').classList.add('d-none');
+            document.getElementById('estadoCliente').textContent = '';
             document.getElementById('btnOrden').classList.remove('d-none');
             document.getElementById('formOrden').action = "{{ url('citas') }}/" + c.id + "/orden";
             document.getElementById('etiquetaEstado').classList.remove('d-none');
