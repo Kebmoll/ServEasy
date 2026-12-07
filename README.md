@@ -22,23 +22,41 @@ Centralizar en una sola aplicación la agenda, las órdenes de servicio, el inve
 | Excel | maatwebsite/excel 4.x |
 | API REST | Nominatim (OpenStreetMap), sin llave ni cuenta |
 
-No se necesita Node ni `npm install`: Bootstrap y Leaflet se cargan por CDN, así que se requiere internet para que se vean los estilos.
+No se necesita Node ni `npm install`: Bootstrap y Leaflet se cargan por CDN, así que se requiere internet para que se vean los estilos y los mapas.
 
 ## Requisitos
 
-- PHP 8.3 o superior con las extensiones `curl`, `mbstring`, `openssl`, `pdo_mysql`, `gd`, `zip` y `xml`
-- Composer 2
-- MySQL o MariaDB (XAMPP sirve)
-- Conexión a internet
+| Requisito | Notas |
+|---|---|
+| PHP 8.3 o superior | Con las extensiones `curl`, `mbstring`, `openssl`, `pdo_mysql`, `gd`, `zip` y `xml` |
+| Composer 2 | Para instalar las dependencias |
+| MySQL o MariaDB | XAMPP incluye ambos |
+| Conexión a internet | Para `composer install`, Bootstrap, mapas y la API de direcciones |
+
+### Preparar el entorno en Windows con XAMPP (si aún no lo tienes)
+
+1. **Instalar XAMPP** con PHP 8.3 o superior y encender **MySQL** desde su panel de control. Apache no es necesario: la aplicación usa el servidor de `php artisan serve`.
+2. **Activar extensiones de PHP.** En el panel de XAMPP, `Config` → `PHP (php.ini)`. Quitar el `;` del inicio de estas líneas si lo tienen y guardar:
+   ```
+   extension=curl
+   extension=gd
+   extension=mbstring
+   extension=openssl
+   extension=pdo_mysql
+   extension=zip
+   ```
+3. **Agregar PHP al Path de Windows** para poder usar `php` en la terminal: Variables de entorno → `Path` → Nuevo → `C:\xampp\php`. Abrir una terminal nueva y comprobar con `php -v`.
+4. **Instalar Composer** desde https://getcomposer.org (instalador de Windows). Comprobar con `composer --version`.
 
 ## Instalación paso a paso
 
-1. **Obtener el código** y abrir una terminal en la carpeta del proyecto.
+1. **Obtener el código.** Descomprimir el `.zip` (o clonar el repositorio) y abrir una terminal en la carpeta del proyecto. Debe verse el archivo `artisan`.
 
 2. **Instalar dependencias:**
    ```
    composer install
    ```
+   Si marca una extensión faltante (por ejemplo `gd` o `zip`), activarla en `php.ini` y repetir el comando.
 
 3. **Crear el archivo de entorno:**
    ```
@@ -51,9 +69,9 @@ No se necesita Node ni `npm install`: Bootstrap y Leaflet se cargan por CDN, as�
    php artisan key:generate
    ```
 
-5. **Crear la base de datos.** En phpMyAdmin (o en MySQL) crea una base vacía llamada `serveasy` con cotejamiento `utf8mb4_unicode_ci`.
+5. **Crear la base de datos.** En phpMyAdmin (http://localhost/phpmyadmin) o en MySQL, crear una base vacía llamada `serveasy` con cotejamiento `utf8mb4_unicode_ci`.
 
-6. **Revisar `.env`** (ver la sección siguiente).
+6. **Revisar `.env`** (ver la sección siguiente). Con XAMPP por defecto no hace falta cambiar nada más.
 
 7. **Crear las tablas y los datos de prueba:**
    ```
@@ -69,13 +87,27 @@ No se necesita Node ni `npm install`: Bootstrap y Leaflet se cargan por CDN, as�
    ```
    php artisan serve
    ```
-   Abrir http://localhost:8000 e iniciar sesión con un usuario de prueba.
+   Dejar la terminal abierta y abrir http://localhost:8000. Iniciar sesión con un usuario de prueba (ver más abajo).
+
+### Comprobar que todo funciona
+
+Entrar como `admin` y revisar:
+
+- **Inicio:** tarjetas de citas de hoy, ingresos del mes, por cobrar y órdenes pendientes.
+- **Calendario:** citas en la semana actual (las del seeder se generan cerca de la fecha en que se ejecuta).
+- **Inventario:** 15 artículos, 3 con stock bajo en rojo.
+- **Reportes:** los botones PDF y Excel descargan un archivo.
+
+### Volver a usar el sistema otro día
+
+La instalación se hace una sola vez. Después: encender MySQL, ejecutar `php artisan serve` dentro de la carpeta del proyecto y abrir http://localhost:8000. Para apagarlo, `Ctrl + C` en la terminal.
 
 ## Variables de entorno (`.env`)
 
 | Variable | Valor | Para qué sirve |
 |---|---|---|
 | `APP_LOCALE` | `es` | Fechas y mensajes en español |
+| `APP_URL` | `http://localhost:8000` | Dirección de la aplicación |
 | `DB_CONNECTION` | `mysql` | Tipo de base de datos |
 | `DB_HOST` | `127.0.0.1` | Servidor de MySQL |
 | `DB_PORT` | `3306` | Puerto de MySQL |
@@ -85,7 +117,7 @@ No se necesita Node ni `npm install`: Bootstrap y Leaflet se cargan por CDN, as�
 | `SESSION_DRIVER` | `database` | Las sesiones se guardan en la tabla `sessions` |
 | `CACHE_STORE` | `database` | El caché se guarda en la tabla `cache` |
 
-El sistema no usa llaves ni credenciales de servicios externos.
+El sistema no usa llaves ni credenciales de servicios externos. Si MySQL usa otro puerto o contraseña, ajustar las variables `DB_*`.
 
 ## Migraciones, seeders y factories
 
@@ -134,10 +166,11 @@ database/
   seeders/                           Datos iniciales
 resources/views/
   layouts/app.blade.php              Plantilla base (menú lateral)
-  components/                        alerta, nav-item, stat-card
+  components/                        alerta, modal-confirmar, nav-item, stat-card
   auth/ citas/ clientes/ inventario/ ordenes/ reportes/ tecnicos/
   dashboard.blade.php
 routes/web.php                       Todas las rutas
+storage/app/public/ordenes/          Fotos de las órdenes (se muestran con storage:link)
 ```
 
 ## Módulos y funcionalidades
@@ -177,6 +210,8 @@ routes/web.php                       Todas las rutas
 | `materiales_usados` | id, orden_id, material_id, cantidad, costo_unitario_al_momento |
 | `pagos` | id, orden_id, monto, metodo, fecha |
 
+Además, Laravel crea las tablas `sessions` y `cache` (sesiones y caché en base de datos), junto con las tablas de trabajos en cola que incluye por defecto.
+
 ### Relaciones entre modelos
 
 | Relación | Tipo |
@@ -196,6 +231,7 @@ routes/web.php                       Todas las rutas
 - La ruta de login tiene `throttle:5,1`: máximo 5 intentos por minuto, contra ataques de fuerza bruta.
 - Las rutas del sistema están dentro de `Route::middleware('auth')`, y las de login dentro de `guest`.
 - Las contraseñas se guardan con hash gracias al cast `hashed` del modelo `Usuario`.
+- Todos los formularios llevan `@csrf`.
 
 ## Autorización
 
@@ -241,13 +277,16 @@ La búsqueda de direcciones del modal no depende de esto, porque la hace el nave
 
 | Síntoma | Causa y solución |
 |---|---|
-| Las fotos no se ven | Falta `php artisan storage:link` |
-| Error `Unknown column` | Falta ejecutar `php artisan migrate` |
-| El sitio no carga (`ERR_CONNECTION_REFUSED`) | `php artisan serve` no está corriendo |
+| El sitio no carga (`ERR_CONNECTION_REFUSED`) | `php artisan serve` no está corriendo; ejecutarlo y dejar la terminal abierta |
+| `php` no se reconoce como comando | Falta agregar `C:\xampp\php` al Path de Windows |
 | Error de conexión a la base | MySQL apagado, o `.env` con otro nombre de base |
-| Sin estilos | No hay internet (Bootstrap por CDN) |
+| Error `Unknown column` o tabla no encontrada | Falta ejecutar `php artisan migrate --seed` |
+| Las fotos no se ven | Falta `php artisan storage:link` |
+| Sin estilos ni mapas | No hay internet (Bootstrap y Leaflet por CDN) |
 | El Excel o PDF no se genera | Falta una extensión de PHP (`gd`, `zip`, `xml` o `mbstring`) |
+| El mapa de una orden no aparece | La consulta de direcciones falló; ver la nota de certificados |
 | Paginación con flechas enormes | Debe usarse `links('pagination::bootstrap-5')` |
+| Quiero empezar de cero | `php artisan migrate:fresh --seed` (borra todos los datos y recarga los de prueba) |
 
 ## Autor
 
